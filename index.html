@@ -1279,6 +1279,7 @@
       </div>
       <div class="top-actions">
         <button class="icon-btn gold-btn" id="allSummaryBtn" title="สรุปลูกหนี้รายคน">📊 สรุปลูกหนี้รายคน</button>
+        <button class="icon-btn" id="cloudSyncBtn" title="ตั้งค่าซิงค์ข้อมูลข้ามอุปกรณ์">☁️ ซิงค์คลาวด์</button>
         <button class="icon-btn" id="notifyBtn" title="เปิดการแจ้งเตือน">🔔 แจ้งเตือน</button>
         <button class="icon-btn" id="backupBtn" title="สำรอง/กู้คืนข้อมูล">💾 สำรอง</button>
         <button class="icon-btn" id="securityBtn" title="ตั้งค่าความปลอดภัย">🛡️ ความปลอดภัย</button>
@@ -1501,6 +1502,42 @@
 
   <!-- Add Debtor Button -->
   <button class="fab" id="openAddModalBtn">+ เพิ่มลูกหนี้</button>
+
+  <!-- Modal: Cloud Sync Settings -->
+  <div class="modal-backdrop" id="cloudSyncModal">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <div>
+          <h2>ซิงค์ข้อมูลข้ามอุปกรณ์ (Firebase)</h2>
+          <span style="font-size:0.75rem; color:var(--muted);">ใช้รหัสห้องซิงค์เดียวกันบนทุกอุปกรณ์ที่ต้องการให้ข้อมูลตรงกัน</span>
+        </div>
+        <button class="close-btn" onclick="closeModal('cloudSyncModal')">×</button>
+      </div>
+
+      <form id="cloudSyncForm">
+        <div class="interest-box">
+          <div class="interest-box-title">ตั้งค่าการซิงค์อัตโนมัติ</div>
+          <div class="form-group">
+            <label>รหัสห้องซิงค์ส่วนตัว (ใช้เหมือนกันทุกเครื่อง เช่น ชื่อ+รหัสลับยาวๆ) *</label>
+            <input type="text" class="form-control" id="syncRoomInput" placeholder="เช่น my-loan-room-98421a" autocomplete="off" required />
+          </div>
+          <div class="form-group" style="margin-bottom:0;">
+            <label style="display:flex; align-items:center; gap:8px; margin:0; cursor:pointer; color:var(--text);">
+              <input type="checkbox" id="syncAutoEnabled" checked />
+              <span>ซิงค์ข้อมูลขึ้นคลาวด์อัตโนมัติเมื่อเพิ่ม/แก้ไข/ลบข้อมูล และดึงข้อมูลล่าสุดเมื่อปลดล็อก</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="action-bar" style="margin-bottom:10px;">
+          <button type="submit" class="btn-primary">บันทึกการตั้งค่าซิงค์</button>
+          <button type="button" class="btn-secondary" id="pullFromCloudBtn">⬇️ ดึงข้อมูลจากคลาวด์มาเครื่องนี้</button>
+          <button type="button" class="btn-secondary" id="pushToCloudBtn">⬆️ ส่งข้อมูลเครื่องนี้ขึ้นคลาวด์</button>
+        </div>
+        <div class="help-hint" id="cloudSyncStatusText">สถานะ: ยังไม่ได้เปิดใช้งานซิงค์คลาวด์</div>
+      </form>
+    </div>
+  </div>
 
   <!-- Modal: Security Settings -->
   <div class="modal-backdrop" id="securityModal">
@@ -1767,6 +1804,13 @@
     const SECURITY_ATTEMPTS_KEY = "debt_ledger_pro_attempts_v1";
     const RESET_CONFIRM_KEYWORD = "RESET";
 
+    // ใส่ URL ของ Firebase Realtime Database ของคุณ (ไม่ต้องมี / ต่อท้าย)
+    const FIREBASE_DB_URL = "https://realtime-755c7-default-rtdb.asia-southeast1.firebasedatabase.app";
+    const CLOUD_SYNC_CONFIG_KEY = "debt_ledger_pro_cloud_v1";
+
+    let cloudSyncConfig = loadCloudSyncConfig();
+    let isSyncingCloud = false;
+
     let securityConfig = loadSecurityConfig();
     let attemptState = loadAttemptState();
     let isUnlocked = false;
@@ -1783,6 +1827,183 @@
     let formSignatureData = null;
     let quickUploadTargetField = null;
     let latestSuggestedInstallment = 0;
+
+    function loadCloudSyncConfig() {
+      try {
+        const raw = localStorage.getItem(CLOUD_SYNC_CONFIG_KEY);
+        const parsed = raw ? JSON.parse(raw) : {};
+        return {
+          enabled: Boolean(parsed.enabled),
+          roomKey: String(parsed.roomKey || "").trim(),
+          lastSyncedAt: parsed.lastSyncedAt || null
+        };
+      } catch {
+        return { enabled: false, roomKey: "", lastSyncedAt: null };
+      }
+    }
+
+    function saveCloudSyncConfig() {
+      try {
+        localStorage.setItem(CLOUD_SYNC_CONFIG_KEY, JSON.stringify(cloudSyncConfig));
+      } catch {}
+      updateCloudSyncButtonUI();
+    }
+
+    function getSanitizedRoomPath(roomKey) {
+      return encodeURIComponent(String(roomKey || "").trim().replace(/[.#$[\]]/g, "_"));
+    }
+
+    function updateCloudSyncButtonUI() {
+      const btn = document.getElementById("cloudSyncBtn");
+      const statusEl = document.getElementById("cloudSyncStatusText");
+      if (!btn) return;
+
+      const active = Boolean(FIREBASE_DB_URL && cloudSyncConfig.enabled && cloudSyncConfig.roomKey);
+      btn.classList.toggle("active", active);
+      btn.textContent = isSyncingCloud ? "☁️ กำลังซิงค์..." : (active ? "☁️ ซิงค์เปิดอยู่" : "☁️ ซิงค์คลาวด์");
+
+      if (statusEl) {
+        if (!FIREBASE_DB_URL) {
+          statusEl.textContent = "สถานะ: ยังไม่ได้กรอก FIREBASE_DB_URL ในโค้ดไฟล์ index.html";
+        } else if (!cloudSyncConfig.enabled || !cloudSyncConfig.roomKey) {
+          statusEl.textContent = "สถานะ: ปิดอยู่ (กรอกรหัสห้องซิงค์และกดบันทึกเพื่อเปิดใช้งาน)";
+        } else {
+          const timeText = cloudSyncConfig.lastSyncedAt
+            ? new Date(cloudSyncConfig.lastSyncedAt).toLocaleString("th-TH")
+            : "ยังไม่เคยซิงค์";
+          statusEl.textContent = `สถานะ: เปิดใช้งานห้อง "${cloudSyncConfig.roomKey}" • ซิงค์ล่าสุด: ${timeText}`;
+        }
+      }
+    }
+
+    async function pushDebtorsToCloud(showMessage = false) {
+      if (!isUnlocked || !FIREBASE_DB_URL || !cloudSyncConfig.enabled || !cloudSyncConfig.roomKey) return false;
+      isSyncingCloud = true;
+      updateCloudSyncButtonUI();
+      try {
+        const cleanBase = FIREBASE_DB_URL.replace(/\/+$/, "");
+        const roomPath = getSanitizedRoomPath(cloudSyncConfig.roomKey);
+        const res = await fetch(`${cleanBase}/rooms/${roomPath}/ledger.json`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            updatedAt: Date.now(),
+            debtors
+          })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        cloudSyncConfig.lastSyncedAt = Date.now();
+        saveCloudSyncConfig();
+        if (showMessage) showToast("ส่งข้อมูลขึ้นคลาวด์เรียบร้อยแล้ว");
+        return true;
+      } catch {
+        if (showMessage) showToast("ส่งข้อมูลขึ้นคลาวด์ไม่สำเร็จ กรุณาตรวจสอบอินเทอร์เน็ตหรือ Rules");
+        return false;
+      } finally {
+        isSyncingCloud = false;
+        updateCloudSyncButtonUI();
+      }
+    }
+
+    async function pullDebtorsFromCloud(showMessage = false) {
+      if (!isUnlocked || !FIREBASE_DB_URL || !cloudSyncConfig.enabled || !cloudSyncConfig.roomKey) return false;
+      isSyncingCloud = true;
+      updateCloudSyncButtonUI();
+      try {
+        const cleanBase = FIREBASE_DB_URL.replace(/\/+$/, "");
+        const roomPath = getSanitizedRoomPath(cloudSyncConfig.roomKey);
+        const res = await fetch(`${cleanBase}/rooms/${roomPath}/ledger.json`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const remote = await res.json();
+        if (remote && Array.isArray(remote.debtors)) {
+          debtors = remote.debtors.map(d => ({
+            interestType: "none",
+            interestRate: 0,
+            flatMonthlyAmount: 0,
+            termMonths: 10,
+            contractImage: null,
+            idCardImage: null,
+            signatureImage: null,
+            createdAt: d.createdAt || new Date().toISOString().slice(0, 10),
+            payments: [],
+            ...d
+          }));
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(debtors));
+          } catch {}
+          activeDebtorId = debtors[0]?.id || null;
+          cloudSyncConfig.lastSyncedAt = Date.now();
+          saveCloudSyncConfig();
+          renderApp();
+          if (showMessage) showToast("ดึงข้อมูลล่าสุดจากคลาวด์เรียบร้อยแล้ว");
+          return true;
+        }
+        if (showMessage) showToast("ยังไม่มีข้อมูลในห้องซิงค์นี้บนคลาวด์");
+        return false;
+      } catch {
+        if (showMessage) showToast("ดึงข้อมูลจากคลาวด์ไม่สำเร็จ กรุณาตรวจสอบการเชื่อมต่อ");
+        return false;
+      } finally {
+        isSyncingCloud = false;
+        updateCloudSyncButtonUI();
+      }
+    }
+
+    document.getElementById("cloudSyncBtn").onclick = () => {
+      document.getElementById("syncRoomInput").value = cloudSyncConfig.roomKey || "";
+      document.getElementById("syncAutoEnabled").checked = Boolean(cloudSyncConfig.enabled);
+      updateCloudSyncButtonUI();
+      openModal("cloudSyncModal");
+    };
+
+    document.getElementById("cloudSyncForm").onsubmit = async (e) => {
+      e.preventDefault();
+      const roomVal = document.getElementById("syncRoomInput").value.trim();
+      const enabledVal = document.getElementById("syncAutoEnabled").checked;
+      if (enabledVal && !FIREBASE_DB_URL) {
+        alert("กรุณาใส่ FIREBASE_DB_URL ในโค้ดไฟล์ index.html ก่อนเปิดใช้งานซิงค์ครับ");
+        return;
+      }
+      if (enabledVal && roomVal.length < 6) {
+        alert("กรุณาตั้งรหัสห้องซิงค์อย่างน้อย 6 ตัวอักษรเพื่อความปลอดภัยครับ");
+        return;
+      }
+      cloudSyncConfig.roomKey = roomVal;
+      cloudSyncConfig.enabled = enabledVal;
+      saveCloudSyncConfig();
+      if (enabledVal) {
+        const pulled = await pullDebtorsFromCloud(false);
+        if (!pulled && debtors.length > 0) {
+          await pushDebtorsToCloud(false);
+        }
+      }
+      closeModal("cloudSyncModal");
+      showToast(enabledVal ? "เปิดใช้งานระบบซิงค์คลาวด์แล้ว" : "ปิดการซิงค์คลาวด์แล้ว");
+    };
+
+    document.getElementById("pullFromCloudBtn").onclick = async () => {
+      const roomVal = document.getElementById("syncRoomInput").value.trim();
+      if (!roomVal) {
+        alert("กรุณากรอกรหัสห้องซิงค์ก่อนครับ");
+        return;
+      }
+      cloudSyncConfig.roomKey = roomVal;
+      cloudSyncConfig.enabled = true;
+      saveCloudSyncConfig();
+      await pullDebtorsFromCloud(true);
+    };
+
+    document.getElementById("pushToCloudBtn").onclick = async () => {
+      const roomVal = document.getElementById("syncRoomInput").value.trim();
+      if (!roomVal) {
+        alert("กรุณากรอกรหัสห้องซิงค์ก่อนครับ");
+        return;
+      }
+      cloudSyncConfig.roomKey = roomVal;
+      cloudSyncConfig.enabled = true;
+      saveCloudSyncConfig();
+      await pushDebtorsToCloud(true);
+    };
 
     function loadSecurityConfig() {
       try {
@@ -2189,7 +2410,9 @@
       document.body.classList.remove("app-locked");
 
       resetIdleTimer();
+      updateCloudSyncButtonUI();
       renderApp();
+      pullDebtorsFromCloud(false);
     }
 
     function resetIdleTimer() {
@@ -2352,6 +2575,7 @@
       } catch {
         alert("พื้นที่จัดเก็บในเบราว์เซอร์ใกล้เต็ม แนะนำให้สำรองข้อมูลหรือลบรูปภาพขนาดใหญ่บางรายการครับ");
       }
+      pushDebtorsToCloud(false);
     }
 
     function formatMoney(num) {
