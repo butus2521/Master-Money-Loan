@@ -1,0 +1,3643 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#0b0f19" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>DebtLedger Pro — ระบบบริหารลูกหนี้</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #080c14;
+      --bg-elevated: #0f1624;
+      --card: rgba(20, 29, 46, 0.86);
+      --card-hover: rgba(30, 42, 66, 0.95);
+      --card-solid: #151f33;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-strong: rgba(255, 255, 255, 0.14);
+      --border-gold: rgba(229, 184, 75, 0.38);
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --gold: #e5b84b;
+      --gold-soft: rgba(229, 184, 75, 0.14);
+      --gold-dark: #b88924;
+      --gold-text: #161104;
+      --green: #10b981;
+      --green-bg: rgba(16, 185, 129, 0.14);
+      --amber: #f59e0b;
+      --amber-bg: rgba(245, 158, 11, 0.15);
+      --red: #ef4444;
+      --red-bg: rgba(239, 68, 68, 0.15);
+      --blue: #38bdf8;
+      --blue-bg: rgba(56, 189, 248, 0.14);
+      --radius: 18px;
+      --shadow: 0 18px 42px rgba(0, 0, 0, 0.48);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      font-family: 'Prompt', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    html, body {
+      margin: 0;
+      min-height: 100dvh;
+      background:
+        radial-gradient(circle at 82% -8%, rgba(229, 184, 75, 0.15), transparent 42%),
+        radial-gradient(circle at 12% 8%, rgba(56, 189, 248, 0.09), transparent 36%),
+        var(--bg);
+      color: var(--text);
+    }
+
+    body.app-locked .app-shell,
+    body.app-locked .fab,
+    body.app-locked .modal-backdrop:not(#lockScreenModal),
+    body.app-locked .lightbox {
+      display: none !important;
+    }
+
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.25);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(229, 184, 75, 0.45);
+    }
+
+    /* Lock Screen Overlay */
+    .lock-backdrop {
+      position: fixed;
+      inset: 0;
+      background:
+        radial-gradient(circle at 50% 15%, rgba(229, 184, 75, 0.16), transparent 45%),
+        rgba(5, 8, 15, 0.98);
+      backdrop-filter: blur(14px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 120;
+    }
+
+    .lock-backdrop.open {
+      display: flex;
+    }
+
+    .lock-card {
+      width: 100%;
+      max-width: 410px;
+      background: linear-gradient(155deg, rgba(24, 35, 56, 0.96), rgba(12, 18, 30, 0.98));
+      border: 1px solid var(--border-gold);
+      border-radius: 24px;
+      padding: 24px 20px;
+      box-shadow: var(--shadow);
+      text-align: center;
+    }
+
+    .lock-icon {
+      width: 54px;
+      height: 54px;
+      margin: 0 auto 12px;
+      border-radius: 16px;
+      background: var(--gold-soft);
+      border: 1px solid var(--border-gold);
+      color: var(--gold);
+      display: grid;
+      place-items: center;
+      font-size: 1.5rem;
+    }
+
+    .lock-card h2 {
+      margin: 0 0 6px;
+      font-size: 1.18rem;
+      font-weight: 700;
+    }
+
+    .lock-card p {
+      margin: 0 0 16px;
+      font-size: 0.8rem;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    .lock-error {
+      background: var(--red-bg);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      color: #fca5a5;
+      border-radius: 12px;
+      padding: 9px 12px;
+      font-size: 0.78rem;
+      margin-bottom: 12px;
+      display: none;
+    }
+
+    .lock-meta {
+      margin-top: 12px;
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
+    .reset-pass-section {
+      margin-top: 14px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .reset-pass-panel {
+      display: none;
+      margin-top: 10px;
+      text-align: left;
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid var(--border-strong);
+      border-radius: 14px;
+      padding: 12px;
+    }
+
+    .app-shell {
+      max-width: 1380px;
+      margin: 0 auto;
+      padding: clamp(12px, 2vw, 22px);
+      padding-top: max(14px, env(safe-area-inset-top));
+      padding-bottom: max(88px, env(safe-area-inset-bottom));
+    }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+      gap: 12px;
+      flex-wrap: wrap;
+      background: rgba(15, 22, 36, 0.72);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 12px 16px;
+      backdrop-filter: blur(14px);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-badge {
+      width: 42px;
+      height: 42px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #f6d579, #b88924);
+      color: var(--gold-text);
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 1.2rem;
+      box-shadow: 0 8px 20px rgba(229, 184, 75, 0.28);
+      flex-shrink: 0;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: clamp(1.08rem, 1.6vw, 1.32rem);
+      font-weight: 700;
+      letter-spacing: -0.2px;
+    }
+
+    .brand p {
+      margin: 1px 0 0;
+      font-size: 0.76rem;
+      color: var(--muted);
+    }
+
+    .top-actions {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .icon-btn {
+      background: var(--card-solid);
+      border: 1px solid var(--border);
+      color: var(--text);
+      border-radius: 12px;
+      padding: 8px 12px;
+      font-size: 0.8rem;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.16s ease;
+    }
+
+    .icon-btn:hover {
+      border-color: var(--border-strong);
+      background: var(--card-hover);
+    }
+
+    .icon-btn.active, .icon-btn.gold-btn {
+      border-color: var(--border-gold);
+      color: var(--gold);
+      background: var(--gold-soft);
+    }
+
+    .hero-card {
+      background: linear-gradient(140deg, rgba(29, 41, 66, 0.94) 0%, rgba(15, 22, 36, 0.96) 100%);
+      border: 1px solid var(--border-gold);
+      border-radius: 22px;
+      padding: clamp(16px, 2.2vw, 22px);
+      box-shadow: var(--shadow);
+      margin-bottom: 14px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .hero-card::after {
+      content: "";
+      position: absolute;
+      top: -48px;
+      right: -48px;
+      width: 160px;
+      height: 160px;
+      background: radial-gradient(circle, rgba(229, 184, 75, 0.2), transparent 70%);
+      pointer-events: none;
+    }
+
+    .hero-label {
+      font-size: 0.8rem;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .hero-amount {
+      font-size: clamp(1.65rem, 2.8vw, 2.25rem);
+      font-weight: 700;
+      color: var(--gold);
+      margin: 4px 0 14px;
+      letter-spacing: -0.5px;
+      line-height: 1.15;
+    }
+
+    .hero-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+    }
+
+    .stat-box span {
+      display: block;
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
+    .stat-box strong {
+      font-size: clamp(0.88rem, 1.2vw, 1.02rem);
+      font-weight: 600;
+    }
+
+    .alert-section {
+      margin-bottom: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .alert-card {
+      background: var(--red-bg);
+      border: 1px solid rgba(239, 68, 68, 0.35);
+      border-radius: 14px;
+      padding: 10px 13px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.82rem;
+      cursor: pointer;
+      transition: transform 0.14s ease;
+    }
+
+    .alert-card:hover {
+      transform: translateY(-1px);
+    }
+
+    .alert-card.soon {
+      background: var(--amber-bg);
+      border-color: rgba(245, 158, 11, 0.35);
+    }
+
+    .alert-tag {
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 3px 8px;
+      border-radius: 999px;
+      white-space: nowrap;
+      background: rgba(0, 0, 0, 0.32);
+    }
+
+    .workspace-grid {
+      display: grid;
+      grid-template-columns: minmax(330px, 410px) minmax(0, 1fr);
+      gap: 18px;
+      align-items: start;
+    }
+
+    .left-pane, .right-pane {
+      background: rgba(15, 22, 36, 0.68);
+      border: 1px solid var(--border);
+      border-radius: 22px;
+      padding: clamp(14px, 1.8vw, 18px);
+      backdrop-filter: blur(14px);
+    }
+
+    .pane-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      gap: 8px;
+    }
+
+    .pane-title {
+      font-size: 0.92rem;
+      font-weight: 600;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .pane-sub {
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
+
+    .controls {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .search-input {
+      flex: 1;
+      min-width: 0;
+      background: var(--card-solid);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 10px 13px;
+      color: var(--text);
+      font-size: 0.88rem;
+      outline: none;
+    }
+
+    .search-input:focus {
+      border-color: var(--gold);
+    }
+
+    .filter-select {
+      background: var(--card-solid);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 0 10px;
+      color: var(--text);
+      font-size: 0.82rem;
+      outline: none;
+      max-width: 126px;
+    }
+
+    .debtor-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .debtor-card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 14px;
+      transition: all 0.16s ease;
+      cursor: pointer;
+    }
+
+    .debtor-card:hover {
+      background: var(--card-hover);
+      border-color: var(--border-strong);
+    }
+
+    .debtor-card.selected {
+      background: linear-gradient(145deg, rgba(229, 184, 75, 0.13), rgba(23, 33, 54, 0.96));
+      border-color: var(--border-gold);
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.28);
+    }
+
+    .debtor-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .debtor-name {
+      font-size: 1rem;
+      font-weight: 600;
+      margin: 0 0 2px;
+    }
+
+    .debtor-sub {
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
+
+    .meta-pills-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 5px;
+    }
+
+    .interest-tag {
+      display: inline-block;
+      font-size: 0.7rem;
+      color: var(--gold);
+      background: rgba(229, 184, 75, 0.12);
+      border: 1px solid rgba(229, 184, 75, 0.25);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .doc-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      font-size: 0.68rem;
+      color: #cbd5e1;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid var(--border);
+      padding: 2px 7px;
+      border-radius: 999px;
+    }
+
+    .doc-pill.ready {
+      color: #6ee7b7;
+      background: rgba(16, 185, 129, 0.12);
+      border-color: rgba(16, 185, 129, 0.28);
+    }
+
+    .badge {
+      font-size: 0.7rem;
+      font-weight: 500;
+      padding: 4px 9px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+
+    .badge-overdue { background: var(--red-bg); color: #fca5a5; border: 1px solid rgba(239,68,68,0.3); }
+    .badge-soon { background: var(--amber-bg); color: #fcd34d; border: 1px solid rgba(245,158,11,0.3); }
+    .badge-ok { background: rgba(148, 163, 184, 0.14); color: #cbd5e1; }
+    .badge-paid { background: var(--green-bg); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.3); }
+
+    .money-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      margin-bottom: 7px;
+    }
+
+    .remain-label {
+      font-size: 0.74rem;
+      color: var(--muted);
+    }
+
+    .remain-val {
+      font-size: 1.14rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 6px;
+      background: rgba(255, 255, 255, 0.08);
+      border-radius: 999px;
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--gold-dark), var(--gold));
+      border-radius: 999px;
+      transition: width 0.3s ease;
+    }
+
+    .debtor-foot {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.73rem;
+      color: var(--muted);
+    }
+
+    .right-detail-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--border);
+      margin-bottom: 14px;
+    }
+
+    .right-detail-head h2 {
+      margin: 0 0 4px;
+      font-size: clamp(1.15rem, 1.8vw, 1.42rem);
+      font-weight: 700;
+    }
+
+    .sub-tabs {
+      display: inline-flex;
+      background: var(--card-solid);
+      border: 1px solid var(--border);
+      border-radius: 13px;
+      padding: 4px;
+      gap: 4px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+
+    .sub-tab-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 8px 14px;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+
+    .sub-tab-btn.active {
+      background: linear-gradient(135deg, #f3cf6b, #c7962b);
+      color: var(--gold-text);
+    }
+
+    .summary-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      background: var(--card-solid);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 13px;
+      margin-bottom: 14px;
+    }
+
+    .summary-cell span {
+      display: block;
+      font-size: 0.72rem;
+      color: var(--muted);
+    }
+
+    .summary-cell strong {
+      font-size: 0.98rem;
+    }
+
+    .action-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .action-bar > button {
+      flex: 1 1 auto;
+    }
+
+    .evidence-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    .evidence-card {
+      background: var(--card-solid);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .evidence-card-title {
+      font-size: 0.86rem;
+      font-weight: 600;
+      color: var(--gold);
+      margin: 0 0 4px;
+    }
+
+    .evidence-card-desc {
+      font-size: 0.73rem;
+      color: var(--muted);
+      margin: 0;
+    }
+
+    .evidence-preview-box {
+      width: 100%;
+      aspect-ratio: 16 / 10;
+      border-radius: 12px;
+      border: 1px dashed var(--border-strong);
+      background: rgba(8, 12, 20, 0.65);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      position: relative;
+    }
+
+    .evidence-preview-box img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      cursor: pointer;
+      background: #0b0f19;
+    }
+
+    .evidence-placeholder {
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.78rem;
+      padding: 12px;
+    }
+
+    .signature-box {
+      background: var(--card-solid);
+      border: 1px solid var(--border-gold);
+      border-radius: 16px;
+      padding: 14px;
+      margin-bottom: 14px;
+    }
+
+    .signature-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 8px;
+    }
+
+    .sig-canvas-wrap {
+      width: 100%;
+      background: #ffffff;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      position: relative;
+    }
+
+    canvas.sig-canvas {
+      display: block;
+      width: 100%;
+      height: 165px;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    .sig-watermark {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      color: rgba(15, 23, 42, 0.16);
+      font-size: 0.9rem;
+      font-weight: 600;
+    }
+
+    .fab {
+      position: fixed;
+      right: 22px;
+      bottom: max(22px, env(safe-area-inset-bottom));
+      background: linear-gradient(135deg, #f6d579, #c7962b);
+      color: var(--gold-text);
+      border: none;
+      border-radius: 999px;
+      padding: 13px 22px;
+      font-size: 0.94rem;
+      font-weight: 700;
+      box-shadow: 0 12px 28px rgba(229, 184, 75, 0.36);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      z-index: 25;
+      transition: transform 0.15s ease;
+    }
+
+    .fab:hover {
+      transform: translateY(-2px);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 7, 18, 0.78);
+      backdrop-filter: blur(7px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 60;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 720px;
+      max-height: 92dvh;
+      overflow-y: auto;
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-gold);
+      border-radius: 22px;
+      padding: 20px 18px max(24px, env(safe-area-inset-bottom));
+      animation: popIn 0.2s ease;
+      box-shadow: var(--shadow);
+    }
+
+    @keyframes popIn {
+      from { transform: translateY(14px) scale(0.985); opacity: 0; }
+      to { transform: translateY(0) scale(1); opacity: 1; }
+    }
+
+    .modal-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .modal-head h2 {
+      margin: 0;
+      font-size: 1.12rem;
+    }
+
+    .close-btn {
+      background: rgba(255,255,255,0.08);
+      border: none;
+      color: var(--text);
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
+      font-size: 1.15rem;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .form-group {
+      margin-bottom: 12px;
+    }
+
+    .form-group label {
+      display: block;
+      font-size: 0.78rem;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+
+    .form-control {
+      width: 100%;
+      background: var(--card-solid);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 13px;
+      color: var(--text);
+      font-size: 0.9rem;
+      outline: none;
+    }
+
+    .form-control:focus {
+      border-color: var(--gold);
+    }
+
+    .form-row {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+    }
+
+    .interest-box {
+      background: rgba(229, 184, 75, 0.06);
+      border: 1px solid rgba(229, 184, 75, 0.22);
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 12px;
+    }
+
+    .interest-box-title {
+      font-size: 0.82rem;
+      font-weight: 600;
+      color: var(--gold);
+      margin-bottom: 10px;
+    }
+
+    .calc-preview-box {
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      border-radius: 12px;
+      padding: 11px 12px;
+      margin-top: 10px;
+    }
+
+    .calc-preview-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: var(--blue);
+    }
+
+    .calc-preview-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .calc-metric {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 10px;
+    }
+
+    .calc-metric span {
+      display: block;
+      font-size: 0.69rem;
+      color: var(--muted);
+    }
+
+    .calc-metric strong {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .apply-installment-btn {
+      background: rgba(56, 189, 248, 0.16);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      border-radius: 8px;
+      padding: 4px 9px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .apply-installment-btn:hover {
+      background: rgba(56, 189, 248, 0.26);
+    }
+
+    .help-hint {
+      font-size: 0.72rem;
+      color: var(--muted);
+      margin-top: 6px;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #f6d579, #c7962b);
+      color: var(--gold-text);
+      border: none;
+      border-radius: 13px;
+      padding: 11px 15px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-primary:disabled, .btn-secondary:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .btn-secondary {
+      background: var(--card-solid);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 10px 13px;
+      font-size: 0.82rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    .btn-export-excel {
+      background: rgba(16, 185, 129, 0.15);
+      color: #6ee7b7;
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      border-radius: 12px;
+      padding: 10px 13px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-export-pdf {
+      background: rgba(56, 189, 248, 0.15);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 12px;
+      padding: 10px 13px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .btn-danger {
+      background: var(--red-bg);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.3);
+      border-radius: 12px;
+      padding: 9px 14px;
+      font-size: 0.82rem;
+      cursor: pointer;
+    }
+
+    .summary-table-wrap {
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      background: var(--card-solid);
+      margin-bottom: 12px;
+    }
+
+    table.ledger-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.78rem;
+      min-width: 540px;
+    }
+
+    table.ledger-table th,
+    table.ledger-table td {
+      padding: 10px 10px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+
+    table.ledger-table th {
+      color: var(--gold);
+      font-weight: 600;
+      background: rgba(255, 255, 255, 0.03);
+      white-space: nowrap;
+    }
+
+    table.ledger-table tr.clickable-row {
+      cursor: pointer;
+    }
+
+    table.ledger-table tr.clickable-row:hover {
+      background: rgba(255, 255, 255, 0.04);
+    }
+
+    .payment-card {
+      background: var(--card-solid);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 13px;
+      margin-bottom: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .payment-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .payment-head-line {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 4px;
+    }
+
+    .installment-pill {
+      font-size: 0.7rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      color: #cbd5e1;
+    }
+
+    .payment-info strong.pay-amt {
+      color: var(--green);
+      font-size: 1.04rem;
+    }
+
+    .split-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin: 7px 0;
+    }
+
+    .split-chip {
+      font-size: 0.72rem;
+      padding: 3px 8px;
+      border-radius: 8px;
+      font-weight: 500;
+    }
+
+    .chip-interest {
+      background: var(--amber-bg);
+      color: #fcd34d;
+      border: 1px solid rgba(245, 158, 11, 0.25);
+    }
+
+    .chip-principal {
+      background: var(--blue-bg);
+      color: #7dd3fc;
+      border: 1px solid rgba(56, 189, 248, 0.25);
+    }
+
+    .chip-remain {
+      background: rgba(255, 255, 255, 0.06);
+      color: #cbd5e1;
+      border: 1px solid var(--border);
+    }
+
+    .payment-meta {
+      font-size: 0.75rem;
+      color: var(--muted);
+      display: block;
+    }
+
+    .slip-thumb {
+      width: 60px;
+      height: 60px;
+      border-radius: 10px;
+      object-fit: cover;
+      border: 1px solid var(--border-gold);
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 36px 20px;
+      background: var(--card);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius);
+      color: var(--muted);
+      font-size: 0.88rem;
+    }
+
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.92);
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 85;
+    }
+
+    .lightbox.open {
+      display: flex;
+    }
+
+    .lightbox img {
+      max-width: 100%;
+      max-height: 78dvh;
+      border-radius: 14px;
+      border: 1px solid var(--border-gold);
+      background: #ffffff;
+    }
+
+    .toast {
+      position: fixed;
+      top: max(18px, env(safe-area-inset-top));
+      left: 50%;
+      transform: translateX(-50%);
+      background: #1e293b;
+      color: var(--gold);
+      border: 1px solid var(--border-gold);
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      box-shadow: var(--shadow);
+      z-index: 130;
+      display: none;
+      max-width: 92vw;
+      text-align: center;
+    }
+
+    @media (min-width: 960px) {
+      .workspace-grid {
+        grid-template-columns: minmax(340px, 420px) minmax(0, 1fr);
+      }
+      .left-pane {
+        position: sticky;
+        top: 16px;
+        max-height: calc(100dvh - 110px);
+        overflow-y: auto;
+      }
+      .right-pane {
+        min-height: 520px;
+      }
+    }
+
+    @media (max-width: 959px) {
+      .summary-strip {
+        grid-template-columns: repeat(2, 1fr);
+      }
+      .modal-backdrop {
+        align-items: flex-end;
+        padding: 0;
+      }
+      .modal-sheet {
+        border-radius: 24px 24px 0 0;
+        max-width: 100%;
+      }
+    }
+
+    @media (max-width: 540px) {
+      .form-row, .calc-preview-grid {
+        grid-template-columns: 1fr;
+      }
+      .hero-grid {
+        gap: 8px;
+      }
+      .fab {
+        right: 14px;
+        bottom: max(16px, env(safe-area-inset-bottom));
+        padding: 12px 18px;
+        font-size: 0.88rem;
+      }
+    }
+  </style>
+</head>
+<body class="app-locked">
+  <!-- Lock Screen Modal -->
+  <div class="lock-backdrop open" id="lockScreenModal">
+    <div class="lock-card">
+      <div class="lock-icon" id="lockIcon">🔐</div>
+      <h2 id="lockTitle">ตั้งรหัสผ่านเข้าใช้งาน</h2>
+      <p id="lockDesc">สร้างรหัสผ่านหรือ PIN (อย่างน้อย 4 ตัวอักษร) เพื่อล็อกแอปและป้องกันการเปิดดูข้อมูลโดยไม่ได้รับอนุญาต</p>
+
+      <div class="lock-error" id="lockErrorBox"></div>
+
+      <form id="lockAuthForm">
+        <div class="form-group" style="text-align:left;">
+          <label id="lockPassLabel">รหัสผ่าน / PIN *</label>
+          <input type="password" class="form-control" id="lockPassInput" autocomplete="current-password" placeholder="กรอกรหัสผ่านอย่างน้อย 4 ตัว" required />
+        </div>
+        <div class="form-group" id="lockConfirmGroup" style="text-align:left; display:none;">
+          <label>ยืนยันรหัสผ่าน / PIN อีกครั้ง *</label>
+          <input type="password" class="form-control" id="lockConfirmInput" autocomplete="new-password" placeholder="กรอกรหัสผ่านซ้ำอีกครั้ง" />
+        </div>
+        <button type="submit" class="btn-primary" style="width:100%;" id="lockSubmitBtn">บันทึกรหัสผ่านและเข้าใช้งาน</button>
+      </form>
+
+      <div class="lock-meta" id="lockStatusMeta"></div>
+
+      <!-- ปุ่มรีเซ็ตรหัสผ่านอัตโนมัติ -->
+      <div class="reset-pass-section" id="autoResetSection" style="display:none;">
+        <button type="button" class="btn-secondary" style="width:100%; font-size:0.8rem;" id="autoResetPassBtn">
+          🔄 รีเซ็ตรหัสผ่านอัตโนมัติ (ตั้งรหัสใหม่)
+        </button>
+
+        <div class="reset-pass-panel" id="autoResetConfirmBox">
+          <div style="font-size:0.76rem; font-weight:600; color:var(--amber); margin-bottom:4px;">
+            ยืนยันการรีเซ็ตรหัสผ่านอัตโนมัติ
+          </div>
+          <div style="font-size:0.72rem; color:var(--muted); line-height:1.45; margin-bottom:8px;">
+            ระบบจะล้างรหัสผ่านเดิมและตัวนับการล็อกชั่วคราว แล้วเปิดหน้าตั้งรหัสผ่านใหม่ทันที (ข้อมูลลูกหนี้ สัญญา บัตรประชาชน และลายเซ็นยังอยู่ครบ)
+          </div>
+          <div class="form-group" style="margin-bottom:8px;">
+            <label style="font-size:0.72rem;">พิมพ์คำยืนยัน <strong style="color:var(--gold);" id="resetKeywordHint">RESET</strong> *</label>
+            <input type="text" class="form-control" id="autoResetConfirmInput" placeholder="พิมพ์ RESET" autocomplete="off" style="padding:8px 10px; font-size:0.84rem;" />
+          </div>
+          <div style="display:flex; gap:8px;">
+            <button type="button" class="btn-danger" style="flex:1; padding:8px 10px; font-size:0.8rem;" id="confirmAutoResetBtn">
+              ยืนยันรีเซ็ตทันที
+            </button>
+            <button type="button" class="btn-secondary" style="padding:8px 10px; font-size:0.8rem;" id="cancelAutoResetBtn">
+              ยกเลิก
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="app-shell">
+    <!-- Top Bar -->
+    <div class="topbar">
+      <div class="brand">
+        <div class="brand-badge">฿</div>
+        <div>
+          <h1>DebtLedger Pro</h1>
+          <p>ระบบบริหารลูกหนี้ สัญญา บัตรประชาชน และลายเซ็น</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button class="icon-btn gold-btn" id="allSummaryBtn" title="สรุปลูกหนี้รายคน">📊 สรุปลูกหนี้รายคน</button>
+        <button class="icon-btn" id="notifyBtn" title="เปิดการแจ้งเตือน">🔔 แจ้งเตือน</button>
+        <button class="icon-btn" id="backupBtn" title="สำรอง/กู้คืนข้อมูล">💾 สำรอง</button>
+        <button class="icon-btn" id="securityBtn" title="ตั้งค่าความปลอดภัย">🛡️ ความปลอดภัย</button>
+        <button class="icon-btn" id="lockNowBtn" title="ล็อกหน้าจอทันที">🔒 ล็อกทันที</button>
+      </div>
+    </div>
+
+    <!-- Hero Summary -->
+    <div class="hero-card">
+      <div class="hero-label">
+        <span>เงินต้นคงเหลือรวมทั้งหมด</span>
+        <span id="debtorCountBadge">0 ราย</span>
+      </div>
+      <div class="hero-amount" id="totalRemainPrincipal">฿0</div>
+      <div class="hero-grid">
+        <div class="stat-box">
+          <span>เงินต้นปล่อยกู้รวม</span>
+          <strong id="totalPrincipal">฿0</strong>
+        </div>
+        <div class="stat-box">
+          <span>เก็บได้แล้วทั้งหมด</span>
+          <strong id="totalCollected" style="color: var(--green);">฿0</strong>
+        </div>
+        <div class="stat-box">
+          <span>ถึง/ใกล้กำหนด</span>
+          <strong id="totalDueCount" style="color: var(--amber);">0 ราย</strong>
+        </div>
+      </div>
+    </div>
+
+    <!-- Due Alerts -->
+    <div class="alert-section" id="alertSection"></div>
+
+    <!-- Split Workspace -->
+    <div class="workspace-grid">
+      <!-- Left Column: Debtor List -->
+      <aside class="left-pane">
+        <div class="pane-header">
+          <div class="pane-title">👥 รายชื่อผู้กู้เงิน</div>
+          <span class="pane-sub" id="filteredCountLabel">0 รายการ</span>
+        </div>
+
+        <div class="controls">
+          <input type="text" class="search-input" id="searchInput" placeholder="ค้นหาชื่อหรือเบอร์โทร..." />
+          <select class="filter-select" id="filterSelect">
+            <option value="all">ทั้งหมด</option>
+            <option value="due">ถึง/ใกล้กำหนด</option>
+            <option value="active">กำลังผ่อน</option>
+            <option value="paid">ปิดยอดแล้ว</option>
+          </select>
+        </div>
+
+        <div class="debtor-list" id="debtorList"></div>
+      </aside>
+
+      <!-- Right Column: Selected Debtor Workspace -->
+      <main class="right-pane" id="rightWorkspace">
+        <div class="empty-state" id="emptyRightState">
+          ยังไม่มีข้อมูลลูกหนี้ในระบบ<br/>กดปุ่ม <strong>"+ เพิ่มลูกหนี้"</strong> เพื่อสร้างรายการกู้เงินแรกครับ
+        </div>
+
+        <div id="activeRightContent" style="display:none;">
+          <div class="right-detail-head">
+            <div>
+              <h2 id="detailName">ชื่อลูกหนี้</h2>
+              <span id="detailSub" style="font-size: 0.8rem; color: var(--muted);"></span>
+            </div>
+            <span class="badge badge-ok" id="detailStatusBadge">-</span>
+          </div>
+
+          <div class="sub-tabs">
+            <button type="button" class="sub-tab-btn active" id="tabPaymentsBtn" onclick="switchRightTab('payments')">💳 เงินกู้ & การชำระเงิน</button>
+            <button type="button" class="sub-tab-btn" id="tabDocsBtn" onclick="switchRightTab('docs')">🪪 สัญญา / บัตร / ลายเซ็น</button>
+          </div>
+
+          <!-- TAB 1: Payments & Ledger -->
+          <div id="rightTabPayments">
+            <div class="summary-strip">
+              <div class="summary-cell">
+                <span>เงินต้นตั้งต้น</span>
+                <strong id="detailPrincipal">฿0</strong>
+              </div>
+              <div class="summary-cell">
+                <span>เงินต้นคงเหลือ</span>
+                <strong id="detailRemainPrincipal" style="color: var(--gold);">฿0</strong>
+              </div>
+              <div class="summary-cell">
+                <span>ตัดเข้าดอกเบี้ยสะสม</span>
+                <strong id="detailPaidInterest" style="color: var(--amber);">฿0</strong>
+              </div>
+              <div class="summary-cell">
+                <span>ตัดเข้าเงินต้นสะสม</span>
+                <strong id="detailPaidPrincipal" style="color: var(--green);">฿0</strong>
+              </div>
+            </div>
+
+            <div class="action-bar">
+              <button class="btn-primary" id="openPayFormBtn">+ บันทึกรับเงิน / แนบสลิป</button>
+              <button class="btn-export-excel" id="exportSingleExcelBtn">📥 Excel (.csv)</button>
+              <button class="btn-export-pdf" id="exportSinglePdfBtn">📄 PDF</button>
+              <button class="btn-secondary" id="copySummaryBtn">📋 คัดลอกสรุป</button>
+              <button class="btn-secondary" id="editDebtorBtn">✏️ แก้ไขข้อมูล</button>
+            </div>
+
+            <!-- Inline Payment Form -->
+            <form id="paymentForm" style="display:none; background: var(--card-solid); padding: 14px; border-radius: 16px; border: 1px solid var(--border-gold); margin-bottom: 16px;">
+              <div style="font-weight: 600; font-size: 0.92rem; margin-bottom: 10px; color: var(--gold);">บันทึกรายการรับชำระเงิน</div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label>จำนวนเงินที่รับ (บาท) *</label>
+                  <input type="number" class="form-control" id="pAmount" min="1" step="any" required />
+                </div>
+                <div class="form-group">
+                  <label>วันที่ชำระ *</label>
+                  <input type="date" class="form-control" id="pDate" required />
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label>ประจำงวดเดือน</label>
+                  <input type="month" class="form-control" id="pMonth" />
+                </div>
+                <div class="form-group">
+                  <label>แนบรูปสลิป / หลักฐาน</label>
+                  <input type="file" class="form-control" id="pSlip" accept="image/*" style="padding: 8px; font-size: 0.8rem;" />
+                </div>
+              </div>
+              <div class="form-group">
+                <label>หมายเหตุ (ถ้ามี)</label>
+                <input type="text" class="form-control" id="pNote" placeholder="เช่น โอนเข้ากสิกร งวดที่ 1" />
+              </div>
+              <div style="display:flex; gap:8px;">
+                <button type="submit" class="btn-primary">บันทึกรายการ</button>
+                <button type="button" class="btn-secondary" id="cancelPayBtn">ยกเลิก</button>
+              </div>
+            </form>
+
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+              <strong style="font-size: 0.9rem;">ประวัติการชำระเงินรายงวด (แยกดอกเบี้ย / เงินต้น)</strong>
+              <span id="paymentCountLabel" style="font-size: 0.78rem; color: var(--muted);">0 งวด</span>
+            </div>
+
+            <div id="paymentHistoryList"></div>
+          </div>
+
+          <!-- TAB 2: Loan Contract, ID Card & Signature -->
+          <div id="rightTabDocs" style="display:none;">
+            <div class="evidence-grid">
+              <div class="evidence-card">
+                <div>
+                  <div class="evidence-card-title">📄 หนังสือสัญญาเงินกู้ / รูปภาพ</div>
+                  <p class="evidence-card-desc">รูปถ่ายสัญญาเงินกู้หรือเอกสารประกอบ</p>
+                </div>
+                <div class="evidence-preview-box" id="viewContractBox">
+                  <div class="evidence-placeholder">ยังไม่ได้แนบรูปสัญญาเงินกู้</div>
+                </div>
+                <div style="display:flex; gap:6px;">
+                  <button type="button" class="btn-secondary" style="flex:1;" onclick="triggerQuickUpload('contract')">อัปโหลด/เปลี่ยนรูป</button>
+                  <button type="button" class="btn-danger" id="clearContractBtn" onclick="clearEvidence('contract')" style="display:none;">ลบ</button>
+                </div>
+              </div>
+
+              <div class="evidence-card">
+                <div>
+                  <div class="evidence-card-title">🪪 รูปบัตรประชาชน</div>
+                  <p class="evidence-card-desc">สำเนาหรือรูปถ่ายบัตรประจำตัวประชาชน</p>
+                </div>
+                <div class="evidence-preview-box" id="viewIdCardBox">
+                  <div class="evidence-placeholder">ยังไม่ได้แนบรูปบัตรประชาชน</div>
+                </div>
+                <div style="display:flex; gap:6px;">
+                  <button type="button" class="btn-secondary" style="flex:1;" onclick="triggerQuickUpload('idCard')">อัปโหลด/เปลี่ยนรูป</button>
+                  <button type="button" class="btn-danger" id="clearIdCardBtn" onclick="clearEvidence('idCard')" style="display:none;">ลบ</button>
+                </div>
+              </div>
+
+              <div class="evidence-card">
+                <div>
+                  <div class="evidence-card-title">✍️ ลายมือชื่อผู้กู้</div>
+                  <p class="evidence-card-desc">ลายเซ็นที่บันทึกไว้ในระบบหรือรูปภาพลายเซ็น</p>
+                </div>
+                <div class="evidence-preview-box" id="viewSignatureBox">
+                  <div class="evidence-placeholder">ยังไม่มีลายมือชื่อ</div>
+                </div>
+                <div style="display:flex; gap:6px;">
+                  <button type="button" class="btn-secondary" style="flex:1;" onclick="scrollToQuickSign()">เซ็นชื่อ / แก้ไข</button>
+                  <button type="button" class="btn-danger" id="clearSignatureBtn" onclick="clearEvidence('signature')" style="display:none;">ลบ</button>
+                </div>
+              </div>
+            </div>
+
+            <input type="file" id="quickEvidenceInput" accept="image/*" style="display:none;" />
+
+            <div class="signature-box" id="detailSignaturePadSection">
+              <div class="signature-toolbar">
+                <div>
+                  <strong style="font-size:0.88rem; color:var(--gold);">✍️ ลงลายมือชื่อผู้กู้โดยตรง</strong>
+                  <div style="font-size:0.72rem; color:var(--muted);">ใช้เมาส์หรือนิ้วลากเซ็นลงในกรอบด้านล่าง แล้วกดบันทึกลายเซ็น</div>
+                </div>
+                <div style="display:flex; gap:6px;">
+                  <button type="button" class="btn-secondary" onclick="clearDetailSignaturePad()">ล้างกรอบ</button>
+                  <button type="button" class="btn-primary" style="padding:8px 14px; font-size:0.82rem;" onclick="saveDetailSignaturePad()">บันทึกลายเซ็น</button>
+                </div>
+              </div>
+              <div class="sig-canvas-wrap">
+                <canvas id="detailSigCanvas" class="sig-canvas"></canvas>
+                <div class="sig-watermark" id="detailSigWatermark">เซ็นชื่อที่นี่</div>
+              </div>
+            </div>
+          </div>
+
+          <div style="margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--border); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+            <span id="detailCreatedInfo" style="font-size:0.75rem; color:var(--muted);"></span>
+            <button class="btn-danger" id="deleteDebtorBtn">ลบข้อมูลลูกหนี้รายนี้</button>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <!-- Add Debtor Button -->
+  <button class="fab" id="openAddModalBtn">+ เพิ่มลูกหนี้</button>
+
+  <!-- Modal: Security Settings -->
+  <div class="modal-backdrop" id="securityModal">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h2>ตั้งค่าความปลอดภัยและการล็อก</h2>
+        <button class="close-btn" onclick="closeModal('securityModal')">×</button>
+      </div>
+
+      <form id="securitySettingsForm">
+        <div class="interest-box">
+          <div class="interest-box-title">การล็อกอัตโนมัติและการป้องกันการเดารหัส</div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>ล็อกอัตโนมัติเมื่อไม่ใช้งาน (นาที)</label>
+              <input type="number" class="form-control" id="secIdleMinutes" min="1" max="120" step="1" value="5" required />
+            </div>
+            <div class="form-group">
+              <label>กรอกรหัสผิดได้สูงสุดก่อนหน่วงเวลา (ครั้ง)</label>
+              <input type="number" class="form-control" id="secMaxAttempts" min="2" max="15" step="1" value="3" required />
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group" style="margin-bottom:0;">
+              <label>ระยะเวลาล็อกชั่วคราวเมื่อกรอกผิดครบ (วินาที)</label>
+              <input type="number" class="form-control" id="secLockoutSeconds" min="10" max="3600" step="5" value="30" required />
+            </div>
+            <div class="form-group" style="margin-bottom:0; display:flex; align-items:flex-end;">
+              <label style="display:flex; align-items:center; gap:8px; margin:0; cursor:pointer; color:var(--text);">
+                <input type="checkbox" id="secLockOnSwitch" checked />
+                <span>ล็อกทันทีเมื่อสลับหน้าจอ / พับแอป</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="interest-box">
+          <div class="interest-box-title">เปลี่ยนรหัสผ่าน / PIN</div>
+          <div class="form-row">
+            <div class="form-group" style="margin-bottom:0;">
+              <label>รหัสผ่านปัจจุบัน (ถ้าจะเปลี่ยน)</label>
+              <input type="password" class="form-control" id="secCurrentPass" autocomplete="current-password" placeholder="กรอกเพื่อยืนยัน" />
+            </div>
+            <div class="form-group" style="margin-bottom:0;">
+              <label>รหัสผ่านใหม่ (อย่างน้อย 4 ตัว)</label>
+              <input type="password" class="form-control" id="secNewPass" autocomplete="new-password" placeholder="เว้นว่างหากไม่เปลี่ยน" />
+            </div>
+          </div>
+        </div>
+
+        <button type="submit" class="btn-primary" style="width:100%;">บันทึกการตั้งค่าความปลอดภัย</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: All Debtors Summary & Export -->
+  <div class="modal-backdrop" id="allSummaryModal">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <div>
+          <h2>สรุปรายการลูกหนี้แต่ละคน</h2>
+          <span style="font-size:0.75rem; color:var(--muted);">แตะที่ชื่อลูกหนี้เพื่อดูประวัติรายงวด หรือกด Export รายงาน</span>
+        </div>
+        <button class="close-btn" onclick="closeModal('allSummaryModal')">×</button>
+      </div>
+
+      <div class="action-bar" style="margin-bottom:12px;">
+        <button class="btn-export-excel" id="exportAllExcelBtn">📥 Export Excel (.csv)</button>
+        <button class="btn-export-pdf" id="exportAllPdfBtn">📄 Export PDF</button>
+      </div>
+
+      <div class="summary-table-wrap">
+        <table class="ledger-table">
+          <thead>
+            <tr>
+              <th>ลูกหนี้</th>
+              <th>เงินต้น</th>
+              <th>ตัดดอก</th>
+              <th>ตัดต้น</th>
+              <th>ต้นคงเหลือ</th>
+              <th>สถานะ</th>
+            </tr>
+          </thead>
+          <tbody id="allSummaryTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Add / Edit Debtor -->
+  <div class="modal-backdrop" id="debtorFormModal">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h2 id="debtorFormTitle">เพิ่มข้อมูลลูกหนี้ใหม่</h2>
+        <button class="close-btn" onclick="closeModal('debtorFormModal')">×</button>
+      </div>
+      <form id="debtorForm">
+        <input type="hidden" id="editDebtorId" />
+        <div class="form-group">
+          <label>ชื่อ - นามสกุล / ชื่อเล่นลูกหนี้ *</label>
+          <input type="text" class="form-control" id="dName" placeholder="เช่น คุณสมชาย (ร้านกาแฟ)" required />
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>เบอร์โทร / LINE ติดต่อ</label>
+            <input type="text" class="form-control" id="dPhone" placeholder="08x-xxx-xxxx" />
+          </div>
+          <div class="form-group">
+            <label>เงินต้นตั้งต้น (บาท) *</label>
+            <input type="number" class="form-control" id="dPrincipal" min="1" step="any" placeholder="10000" required />
+          </div>
+        </div>
+
+        <!-- การตั้งค่าดอกเบี้ยรายเดือน และตัวช่วยคำนวณ -->
+        <div class="interest-box">
+          <div class="interest-box-title">ตั้งค่าดอกเบี้ยรายเดือน & คำนวณค่างวด</div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>รูปแบบการคิดดอกเบี้ย</label>
+              <select class="form-control" id="dInterestType" onchange="toggleInterestFields()">
+                <option value="none">ไม่มีดอกเบี้ย (หักเงินต้น 100%)</option>
+                <option value="flat">ดอกเบี้ยคงที่รายเดือน (Flat Rate)</option>
+                <option value="reducing">ดอกเบี้ยลดต้นลดดอกรายเดือน (Reducing Balance)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>จำนวนงวดที่ผ่อน (เดือน)</label>
+              <input type="number" class="form-control" id="dTermMonths" min="1" max="360" step="1" value="10" placeholder="เช่น 10" />
+            </div>
+          </div>
+
+          <div id="interestInputsRow" class="form-row" style="display:none;">
+            <div class="form-group" style="margin-bottom:0;">
+              <label>อัตราดอกเบี้ย (% ต่อเดือน)</label>
+              <input type="number" class="form-control" id="dInterestRate" min="0" step="any" placeholder="เช่น 2" />
+            </div>
+            <div class="form-group" style="margin-bottom:0;" id="flatFixedGroup">
+              <label>หรือดอกเบี้ยคงที่ (บาท/งวด)</label>
+              <input type="number" class="form-control" id="dFlatMonthlyAmount" min="0" step="any" placeholder="เช่น 200" />
+            </div>
+          </div>
+
+          <div class="help-hint" id="interestHelpText">
+            • หักเงินต้น 100% ในทุกงวดที่ชำระ
+          </div>
+
+          <!-- กล่องแสดงผลการคำนวณดอกเบี้ยเป็นบาท และยอดผ่อนต่องวด -->
+          <div class="calc-preview-box" id="loanCalcPreviewBox">
+            <div class="calc-preview-head">
+              <span id="calcPreviewTitle">🧮 ผลการคำนวณ (10 งวด)</span>
+              <button type="button" class="apply-installment-btn" id="applyCalcMonthlyBtn">ใช้ยอดผ่อนนี้</button>
+            </div>
+            <div class="calc-preview-grid">
+              <div class="calc-metric">
+                <span id="calcInterestPerCycleLabel">ดอกเบี้ยต่องวด (งวดที่ 1)</span>
+                <strong id="calcInterestPerCycleVal" style="color: var(--amber);">฿0</strong>
+              </div>
+              <div class="calc-metric">
+                <span>ดอกเบี้ยรวมทั้งหมด</span>
+                <strong id="calcTotalInterestVal" style="color: var(--gold);">฿0</strong>
+              </div>
+              <div class="calc-metric">
+                <span id="calcInstallmentLabel">ต้องจ่ายงวดละ (ประมาณ)</span>
+                <strong id="calcInstallmentVal" style="color: var(--green);">฿0</strong>
+              </div>
+              <div class="calc-metric">
+                <span>ยอดรวมต้น + ดอกเบี้ย</span>
+                <strong id="calcGrandTotalVal">฿0</strong>
+              </div>
+            </div>
+            <div class="help-hint" id="calcFormulaNote" style="margin-top:8px;">
+              กรอกเงินต้นและจำนวนงวดเพื่อดูยอดผ่อนต่องวดครับ
+            </div>
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="form-group">
+            <label>ยอดเก็บต่อเดือนโดยประมาณ (บาท)</label>
+            <input type="number" class="form-control" id="dMonthly" min="0" step="any" placeholder="1000" />
+          </div>
+          <div class="form-group">
+            <label>วันครบกำหนดทุกวันที่ (1-31) *</label>
+            <input type="number" class="form-control" id="dDueDay" min="1" max="31" value="5" required />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label>รายละเอียดเพิ่มเติม / เงื่อนไขการผ่อน</label>
+          <input type="text" class="form-control" id="dNote" placeholder="เช่น ผ่อนทุกวันที่ 5 ของเดือน" />
+        </div>
+
+        <!-- เอกสารสัญญาเงินกู้ รูปบัตรประชาชน และลายเซ็น -->
+        <div class="interest-box">
+          <div class="interest-box-title">เอกสารสัญญาเงินกู้ บัตรประชาชน และลายเซ็น</div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label>หนังสือสัญญาเงินกู้ / รูปภาพ</label>
+              <input type="file" class="form-control" id="dContractFile" accept="image/*" style="padding: 8px; font-size: 0.8rem;" />
+              <div id="dContractPreview" style="margin-top:8px;"></div>
+            </div>
+            <div class="form-group">
+              <label>รูปบัตรประชาชน</label>
+              <input type="file" class="form-control" id="dIdCardFile" accept="image/*" style="padding: 8px; font-size: 0.8rem;" />
+              <div id="dIdCardPreview" style="margin-top:8px;"></div>
+            </div>
+          </div>
+
+          <div class="form-group" style="margin-bottom:0;">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px; flex-wrap:wrap;">
+              <label style="margin:0;">ช่องเซ็นชื่อผู้กู้ (วาดลายเซ็นหรือแนบรูปลายเซ็น)</label>
+              <div style="display:flex; gap:6px; align-items:center;">
+                <button type="button" class="btn-secondary" style="padding:5px 10px; font-size:0.74rem;" onclick="clearFormSignaturePad()">ล้างลายเซ็น</button>
+                <label class="btn-secondary" style="padding:5px 10px; font-size:0.74rem; margin:0; cursor:pointer;">
+                  แนบรูปลายเซ็น
+                  <input type="file" id="dSigFile" accept="image/*" style="display:none;" />
+                </label>
+              </div>
+            </div>
+            <div class="sig-canvas-wrap">
+              <canvas id="formSigCanvas" class="sig-canvas"></canvas>
+              <div class="sig-watermark" id="formSigWatermark">ลงลายมือชื่อผู้กู้ที่นี่</div>
+            </div>
+          </div>
+        </div>
+
+        <button type="submit" class="btn-primary" style="width:100%;">บันทึกข้อมูลลูกหนี้</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Backup & Restore -->
+  <div class="modal-backdrop" id="backupModal">
+    <div class="modal-sheet">
+      <div class="modal-head">
+        <h2>สำรองและกู้คืนข้อมูล</h2>
+        <button class="close-btn" onclick="closeModal('backupModal')">×</button>
+      </div>
+      <p style="font-size: 0.85rem; color: var(--muted); margin-top: 0;">
+        ข้อมูลทั้งหมด รูปสลิป หนังสือสัญญา รูปบัตรประชาชน และลายเซ็นถูกเก็บไว้ในเครื่องนี้ แนะนำให้กดส่งออกไฟล์สำรองเก็บไว้เป็นระยะครับ
+      </p>
+      <button class="btn-primary" style="width:100%;" id="exportDataBtn">⬇️ ดาวน์โหลดไฟล์สำรองข้อมูล (.json)</button>
+      <div class="form-group" style="margin-top: 16px;">
+        <label>นำเข้าข้อมูลจากไฟล์สำรอง (.json)</label>
+        <input type="file" class="form-control" id="importDataInput" accept=".json" />
+      </div>
+    </div>
+  </div>
+
+  <!-- Lightbox -->
+  <div class="lightbox" id="slipLightbox" onclick="this.classList.remove('open')">
+    <img id="lightboxImg" src="" alt="รูปภาพหลักฐาน" />
+    <p id="lightboxCaption" style="color: #e2e8f0; font-size: 0.88rem; margin-top: 12px; font-weight: 500;"></p>
+    <p style="color: #94a3b8; font-size: 0.78rem; margin-top: 2px;">แตะที่ใดก็ได้เพื่อปิดรูปภาพ</p>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const STORAGE_KEY = "debt_ledger_pro_v2";
+    const LEGACY_STORAGE_KEY = "debt_ledger_pro_v1";
+    const SECURITY_CONFIG_KEY = "debt_ledger_pro_sec_v1";
+    const SECURITY_ATTEMPTS_KEY = "debt_ledger_pro_attempts_v1";
+    const RESET_CONFIRM_KEYWORD = "RESET";
+
+    let securityConfig = loadSecurityConfig();
+    let attemptState = loadAttemptState();
+    let isUnlocked = false;
+    let idleTimerId = null;
+    let lockoutCountdownId = null;
+    let ignoreNextHideUntil = 0;
+
+    let debtors = [];
+    let activeDebtorId = null;
+    let activeRightTab = "payments";
+
+    let formContractData = null;
+    let formIdCardData = null;
+    let formSignatureData = null;
+    let quickUploadTargetField = null;
+    let latestSuggestedInstallment = 0;
+
+    function loadSecurityConfig() {
+      try {
+        const raw = localStorage.getItem(SECURITY_CONFIG_KEY);
+        const parsed = raw ? JSON.parse(raw) : {};
+        return {
+          passHash: parsed.passHash || null,
+          salt: parsed.salt || null,
+          idleMinutes: Math.max(1, Math.min(120, Number(parsed.idleMinutes || 5))),
+          maxAttempts: Math.max(2, Math.min(15, Number(parsed.maxAttempts || 3))),
+          lockoutSeconds: Math.max(10, Math.min(3600, Number(parsed.lockoutSeconds || 30))),
+          lockOnSwitch: parsed.lockOnSwitch !== false
+        };
+      } catch {
+        return {
+          passHash: null,
+          salt: null,
+          idleMinutes: 5,
+          maxAttempts: 3,
+          lockoutSeconds: 30,
+          lockOnSwitch: true
+        };
+      }
+    }
+
+    function saveSecurityConfig() {
+      try {
+        localStorage.setItem(SECURITY_CONFIG_KEY, JSON.stringify(securityConfig));
+      } catch {}
+    }
+
+    function loadAttemptState() {
+      try {
+        const raw = localStorage.getItem(SECURITY_ATTEMPTS_KEY);
+        const parsed = raw ? JSON.parse(raw) : {};
+        return {
+          failedCount: Math.max(0, Number(parsed.failedCount || 0)),
+          lockUntil: Math.max(0, Number(parsed.lockUntil || 0))
+        };
+      } catch {
+        return { failedCount: 0, lockUntil: 0 };
+      }
+    }
+
+    function saveAttemptState() {
+      try {
+        localStorage.setItem(SECURITY_ATTEMPTS_KEY, JSON.stringify(attemptState));
+      } catch {}
+    }
+
+    function generateSaltHex() {
+      try {
+        if (window.crypto && typeof window.crypto.getRandomValues === "function") {
+          const arr = new Uint8Array(16);
+          window.crypto.getRandomValues(arr);
+          return Array.from(arr, b => b.toString(16).padStart(2, "0")).join("");
+        }
+      } catch {}
+      let out = "";
+      for (let i = 0; i < 32; i++) {
+        out += Math.floor(Math.random() * 16).toString(16);
+      }
+      return out;
+    }
+
+    // Pure JS SHA-256 + PBKDF2 fallback สำหรับเครื่อง/เบราว์เซอร์ที่เปิดไฟล์แบบ file:// (ไม่มี crypto.subtle)
+    function utf8ToBytes(str) {
+      const bytes = [];
+      for (let i = 0; i < str.length; i++) {
+        let code = str.charCodeAt(i);
+        if (code < 0x80) {
+          bytes.push(code);
+        } else if (code < 0x800) {
+          bytes.push(0xc0 | (code >> 6), 0x80 | (code & 0x3f));
+        } else if (code >= 0xd800 && code <= 0xdbff && i + 1 < str.length) {
+          const next = str.charCodeAt(++i);
+          const cp = 0x10000 + (((code & 0x3ff) << 10) | (next & 0x3ff));
+          bytes.push(
+            0xf0 | (cp >> 18),
+            0x80 | ((cp >> 12) & 0x3f),
+            0x80 | ((cp >> 6) & 0x3f),
+            0x80 | (cp & 0x3f)
+          );
+        } else {
+          bytes.push(0xe0 | (code >> 12), 0x80 | ((code >> 6) & 0x3f), 0x80 | (code & 0x3f));
+        }
+      }
+      return bytes;
+    }
+
+    function rotr32(x, n) {
+      return (x >>> n) | (x << (32 - n));
+    }
+
+    function sha256Bytes(msgBytes) {
+      const K = [
+        0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+        0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+        0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+        0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+        0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+        0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+        0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+        0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
+      ];
+      let H = [
+        0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
+        0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19
+      ];
+
+      const bitLen = msgBytes.length * 8;
+      const padded = msgBytes.slice();
+      padded.push(0x80);
+      while ((padded.length % 64) !== 56) {
+        padded.push(0x00);
+      }
+      const hi = Math.floor(bitLen / 0x100000000);
+      const lo = bitLen >>> 0;
+      padded.push((hi >>> 24) & 0xff, (hi >>> 16) & 0xff, (hi >>> 8) & 0xff, hi & 0xff);
+      padded.push((lo >>> 24) & 0xff, (lo >>> 16) & 0xff, (lo >>> 8) & 0xff, lo & 0xff);
+
+      const W = new Array(64);
+      for (let i = 0; i < padded.length; i += 64) {
+        for (let t = 0; t < 16; t++) {
+          W[t] = (
+            ((padded[i + t * 4] & 0xff) << 24) |
+            ((padded[i + t * 4 + 1] & 0xff) << 16) |
+            ((padded[i + t * 4 + 2] & 0xff) << 8) |
+            (padded[i + t * 4 + 3] & 0xff)
+          ) >>> 0;
+        }
+        for (let t = 16; t < 64; t++) {
+          const s0 = rotr32(W[t - 15], 7) ^ rotr32(W[t - 15], 18) ^ (W[t - 15] >>> 3);
+          const s1 = rotr32(W[t - 2], 17) ^ rotr32(W[t - 2], 19) ^ (W[t - 2] >>> 10);
+          W[t] = (W[t - 16] + s0 + W[t - 7] + s1) >>> 0;
+        }
+
+        let [a, b, c, d, e, f, g, h] = H;
+        for (let t = 0; t < 64; t++) {
+          const S1 = rotr32(e, 6) ^ rotr32(e, 11) ^ rotr32(e, 25);
+          const ch = ((e & f) ^ ((~e) & g)) >>> 0;
+          const temp1 = (h + S1 + ch + K[t] + W[t]) >>> 0;
+          const S0 = rotr32(a, 2) ^ rotr32(a, 13) ^ rotr32(a, 22);
+          const maj = ((a & b) ^ (a & c) ^ (b & c)) >>> 0;
+          const temp2 = (S0 + maj) >>> 0;
+
+          h = g;
+          g = f;
+          f = e;
+          e = (d + temp1) >>> 0;
+          d = c;
+          c = b;
+          b = a;
+          a = (temp1 + temp2) >>> 0;
+        }
+
+        H = [
+          (H[0] + a) >>> 0, (H[1] + b) >>> 0, (H[2] + c) >>> 0, (H[3] + d) >>> 0,
+          (H[4] + e) >>> 0, (H[5] + f) >>> 0, (H[6] + g) >>> 0, (H[7] + h) >>> 0
+        ];
+      }
+
+      const out = [];
+      for (let i = 0; i < 8; i++) {
+        out.push((H[i] >>> 24) & 0xff, (H[i] >>> 16) & 0xff, (H[i] >>> 8) & 0xff, H[i] & 0xff);
+      }
+      return out;
+    }
+
+    function hmacSha256Bytes(keyBytes, dataBytes) {
+      const blockSize = 64;
+      let k = keyBytes.slice();
+      if (k.length > blockSize) {
+        k = sha256Bytes(k);
+      }
+      while (k.length < blockSize) {
+        k.push(0x00);
+      }
+      const oKeyPad = k.map(b => b ^ 0x5c);
+      const iKeyPad = k.map(b => b ^ 0x36);
+      const innerHash = sha256Bytes(iKeyPad.concat(dataBytes));
+      return sha256Bytes(oKeyPad.concat(innerHash));
+    }
+
+    function pbkdf2Sha256FallbackHex(password, saltHex, iterations = 10000) {
+      const pwBytes = utf8ToBytes(password);
+      const saltBytes = utf8ToBytes(saltHex || "default_salt");
+      const block = saltBytes.concat([0, 0, 0, 1]);
+      let u = hmacSha256Bytes(pwBytes, block);
+      const t = u.slice();
+      for (let i = 1; i < iterations; i++) {
+        u = hmacSha256Bytes(pwBytes, u);
+        for (let j = 0; j < t.length; j++) {
+          t[j] ^= u[j];
+        }
+      }
+      return t.map(b => b.toString(16).padStart(2, "0")).join("");
+    }
+
+    async function hashPasswordWithSalt(password, saltHex) {
+      const safeSalt = saltHex || "fallback_salt";
+      try {
+        if (window.isSecureContext && window.crypto && window.crypto.subtle) {
+          const enc = new TextEncoder();
+          const keyMaterial = await window.crypto.subtle.importKey(
+            "raw",
+            enc.encode(password),
+            "PBKDF2",
+            false,
+            ["deriveBits"]
+          );
+          const bits = await window.crypto.subtle.deriveBits(
+            {
+              name: "PBKDF2",
+              salt: enc.encode(safeSalt),
+              iterations: 120000,
+              hash: "SHA-256"
+            },
+            keyMaterial,
+            256
+          );
+          return Array.from(new Uint8Array(bits), b => b.toString(16).padStart(2, "0")).join("");
+        }
+      } catch {}
+      return pbkdf2Sha256FallbackHex(password, safeSalt, 10000);
+    }
+
+    function getRemainingLockoutSec() {
+      const diffMs = Number(attemptState.lockUntil || 0) - Date.now();
+      return diffMs > 0 ? Math.ceil(diffMs / 1000) : 0;
+    }
+
+    function closeResetConfirmPanel() {
+      const box = document.getElementById("autoResetConfirmBox");
+      const inp = document.getElementById("autoResetConfirmInput");
+      if (box) box.style.display = "none";
+      if (inp) inp.value = "";
+    }
+
+    function syncAutoResetVisibility(isLockedOut = false) {
+      const section = document.getElementById("autoResetSection");
+      const hint = document.getElementById("resetKeywordHint");
+      const inp = document.getElementById("autoResetConfirmInput");
+      if (!section) return;
+
+      if (hint) hint.textContent = RESET_CONFIRM_KEYWORD;
+      if (inp) inp.placeholder = `พิมพ์ ${RESET_CONFIRM_KEYWORD}`;
+
+      const canShowReset = Boolean(securityConfig.passHash) && !isLockedOut;
+      section.style.display = canShowReset ? "block" : "none";
+      if (!canShowReset) {
+        closeResetConfirmPanel();
+      }
+    }
+
+    function updateLockoutUI() {
+      const remSec = getRemainingLockoutSec();
+      const errBox = document.getElementById("lockErrorBox");
+      const passInput = document.getElementById("lockPassInput");
+      const confirmInput = document.getElementById("lockConfirmInput");
+      const submitBtn = document.getElementById("lockSubmitBtn");
+      const metaEl = document.getElementById("lockStatusMeta");
+
+      if (remSec > 0) {
+        errBox.style.display = "block";
+        errBox.textContent = `กรอกรหัสผิดครบ ${securityConfig.maxAttempts} ครั้ง ระบบล็อกชั่วคราวอีก ${remSec} วินาที`;
+        passInput.disabled = true;
+        confirmInput.disabled = true;
+        submitBtn.disabled = true;
+        metaEl.textContent = `รอครบกำหนดเวลาเพื่อลองใหม่อีกครั้ง`;
+        syncAutoResetVisibility(true);
+        return true;
+      }
+
+      if (attemptState.lockUntil > 0 && remSec === 0) {
+        attemptState.lockUntil = 0;
+        attemptState.failedCount = 0;
+        saveAttemptState();
+      }
+
+      passInput.disabled = false;
+      confirmInput.disabled = false;
+      submitBtn.disabled = false;
+
+      if (securityConfig.passHash) {
+        const leftAttempts = Math.max(0, securityConfig.maxAttempts - attemptState.failedCount);
+        metaEl.textContent = `เหลือโอกาสกรอกรหัสอีก ${leftAttempts} ครั้ง ก่อนถูกหน่วงเวลา ${securityConfig.lockoutSeconds} วินาที`;
+        if (attemptState.failedCount === 0 && !document.getElementById("autoResetConfirmBox")?.style.display?.includes("block")) {
+          errBox.style.display = "none";
+          errBox.textContent = "";
+        }
+      } else {
+        errBox.style.display = "none";
+        metaEl.textContent = `ล็อกอัตโนมัติเมื่อไม่ใช้งาน ${securityConfig.idleMinutes} นาที • ${securityConfig.lockOnSwitch ? "ล็อกเมื่อสลับหน้าจอ" : "ไม่ล็อกเมื่อสลับหน้าจอ"}`;
+      }
+      syncAutoResetVisibility(false);
+      return false;
+    }
+
+    function showLockScreen(reasonToast = "") {
+      isUnlocked = false;
+      clearTimeout(idleTimerId);
+
+      debtors = [];
+      activeDebtorId = null;
+      formContractData = null;
+      formIdCardData = null;
+      formSignatureData = null;
+
+      document.body.classList.add("app-locked");
+      const modal = document.getElementById("lockScreenModal");
+      modal.classList.add("open");
+
+      const isSetup = !securityConfig.passHash;
+      document.getElementById("lockIcon").textContent = isSetup ? "🛡️" : "🔐";
+      document.getElementById("lockTitle").textContent = isSetup ? "ตั้งรหัสผ่านเข้าใช้งาน" : "แอปถูกล็อกอยู่";
+      document.getElementById("lockDesc").textContent = isSetup
+        ? "สร้างรหัสผ่านหรือ PIN (อย่างน้อย 4 ตัวอักษร) เพื่อปกป้องข้อมูลลูกหนี้และเอกสารในเครื่องนี้"
+        : "กรอกรหัสผ่านหรือ PIN เพื่อปลดล็อกเข้าใช้งานระบบบริหารลูกหนี้";
+      document.getElementById("lockPassLabel").textContent = isSetup ? "สร้างรหัสผ่าน / PIN *" : "รหัสผ่าน / PIN *";
+      document.getElementById("lockConfirmGroup").style.display = isSetup ? "block" : "none";
+      document.getElementById("lockConfirmInput").required = isSetup;
+      document.getElementById("lockSubmitBtn").textContent = isSetup ? "บันทึกรหัสผ่านและเข้าใช้งาน" : "ปลดล็อกเข้าใช้งาน";
+
+      document.getElementById("lockPassInput").value = "";
+      document.getElementById("lockConfirmInput").value = "";
+      closeResetConfirmPanel();
+
+      if (reasonToast) {
+        showToast(reasonToast);
+      }
+
+      updateLockoutUI();
+      clearInterval(lockoutCountdownId);
+      lockoutCountdownId = setInterval(() => {
+        if (!isUnlocked) {
+          updateLockoutUI();
+        }
+      }, 500);
+
+      setTimeout(() => {
+        const inp = document.getElementById("lockPassInput");
+        if (!inp.disabled) inp.focus();
+      }, 120);
+    }
+
+    document.getElementById("autoResetPassBtn").onclick = () => {
+      const box = document.getElementById("autoResetConfirmBox");
+      const inp = document.getElementById("autoResetConfirmInput");
+      if (!box) return;
+      const isOpen = box.style.display === "block";
+      if (isOpen) {
+        closeResetConfirmPanel();
+      } else {
+        box.style.display = "block";
+        if (inp) {
+          inp.value = "";
+          inp.focus();
+        }
+      }
+    };
+
+    document.getElementById("cancelAutoResetBtn").onclick = () => {
+      closeResetConfirmPanel();
+    };
+
+    document.getElementById("confirmAutoResetBtn").onclick = () => {
+      const inp = document.getElementById("autoResetConfirmInput");
+      const errBox = document.getElementById("lockErrorBox");
+      const typed = (inp?.value || "").trim().toUpperCase();
+
+      if (typed !== RESET_CONFIRM_KEYWORD.toUpperCase()) {
+        if (errBox) {
+          errBox.style.display = "block";
+          errBox.textContent = `กรุณาพิมพ์คำยืนยัน "${RESET_CONFIRM_KEYWORD}" ให้ถูกต้องก่อนรีเซ็ตรหัสผ่านครับ`;
+        }
+        inp?.focus();
+        return;
+      }
+
+      // ล้างรหัสผ่านเดิมและตัวนับการกรอกผิด โดยไม่ลบข้อมูลลูกหนี้และเอกสารใน STORAGE_KEY
+      securityConfig.passHash = null;
+      securityConfig.salt = null;
+      saveSecurityConfig();
+
+      attemptState = { failedCount: 0, lockUntil: 0 };
+      saveAttemptState();
+      clearInterval(lockoutCountdownId);
+
+      showLockScreen("รีเซ็ตรหัสผ่านแล้ว กรุณาตั้งรหัสผ่านใหม่");
+    };
+
+    function unlockAppSession() {
+      isUnlocked = true;
+      attemptState.failedCount = 0;
+      attemptState.lockUntil = 0;
+      saveAttemptState();
+      clearInterval(lockoutCountdownId);
+
+      debtors = loadDataFromStorage();
+      activeDebtorId = debtors[0]?.id || null;
+
+      document.getElementById("lockScreenModal").classList.remove("open");
+      document.body.classList.remove("app-locked");
+
+      resetIdleTimer();
+      renderApp();
+    }
+
+    function resetIdleTimer() {
+      clearTimeout(idleTimerId);
+      if (!isUnlocked) return;
+      const ms = Math.max(1, Number(securityConfig.idleMinutes || 5)) * 60 * 1000;
+      idleTimerId = setTimeout(() => {
+        showLockScreen("ล็อกอัตโนมัติเนื่องจากไม่มีการใช้งานตามเวลาที่กำหนด");
+      }, ms);
+    }
+
+    document.getElementById("lockAuthForm").onsubmit = async (e) => {
+      e.preventDefault();
+      if (updateLockoutUI()) return;
+
+      const passVal = document.getElementById("lockPassInput").value;
+      const errBox = document.getElementById("lockErrorBox");
+
+      if (!securityConfig.passHash) {
+        const confirmVal = document.getElementById("lockConfirmInput").value;
+        if (passVal.length < 4) {
+          errBox.style.display = "block";
+          errBox.textContent = "รหัสผ่านหรือ PIN ต้องมีอย่างน้อย 4 ตัวอักษรครับ";
+          return;
+        }
+        if (passVal !== confirmVal) {
+          errBox.style.display = "block";
+          errBox.textContent = "รหัสผ่านทั้งสองช่องไม่ตรงกัน กรุณาลองใหม่อีกครั้ง";
+          return;
+        }
+        const salt = generateSaltHex();
+        const hash = await hashPasswordWithSalt(passVal, salt);
+        securityConfig.salt = salt;
+        securityConfig.passHash = hash;
+        saveSecurityConfig();
+        unlockAppSession();
+        showToast("ตั้งรหัสผ่านและเข้าใช้งานเรียบร้อยแล้ว");
+        return;
+      }
+
+      const candidateHash = await hashPasswordWithSalt(passVal, securityConfig.salt || "");
+      if (candidateHash === securityConfig.passHash) {
+        unlockAppSession();
+        showToast("ปลดล็อกเรียบร้อยแล้ว");
+      } else {
+        attemptState.failedCount += 1;
+        const left = securityConfig.maxAttempts - attemptState.failedCount;
+        if (left <= 0) {
+          attemptState.lockUntil = Date.now() + securityConfig.lockoutSeconds * 1000;
+          saveAttemptState();
+          updateLockoutUI();
+        } else {
+          saveAttemptState();
+          errBox.style.display = "block";
+          errBox.textContent = `รหัสผ่านไม่ถูกต้อง (เหลือโอกาสอีก ${left} ครั้งก่อนถูกล็อกชั่วคราว ${securityConfig.lockoutSeconds} วินาที)`;
+          updateLockoutUI();
+        }
+        document.getElementById("lockPassInput").value = "";
+        document.getElementById("lockPassInput").focus();
+      }
+    };
+
+    document.getElementById("lockNowBtn").onclick = () => {
+      showLockScreen("ล็อกหน้าจอเรียบร้อยแล้ว");
+    };
+
+    document.getElementById("securityBtn").onclick = () => {
+      document.getElementById("secIdleMinutes").value = securityConfig.idleMinutes;
+      document.getElementById("secMaxAttempts").value = securityConfig.maxAttempts;
+      document.getElementById("secLockoutSeconds").value = securityConfig.lockoutSeconds;
+      document.getElementById("secLockOnSwitch").checked = Boolean(securityConfig.lockOnSwitch);
+      document.getElementById("secCurrentPass").value = "";
+      document.getElementById("secNewPass").value = "";
+      openModal("securityModal");
+    };
+
+    document.getElementById("securitySettingsForm").onsubmit = async (e) => {
+      e.preventDefault();
+      const newIdle = Math.max(1, Math.min(120, Math.floor(Number(document.getElementById("secIdleMinutes").value || 5))));
+      const newMaxAtt = Math.max(2, Math.min(15, Math.floor(Number(document.getElementById("secMaxAttempts").value || 3))));
+      const newLockSec = Math.max(10, Math.min(3600, Math.floor(Number(document.getElementById("secLockoutSeconds").value || 30))));
+      const newLockSwitch = document.getElementById("secLockOnSwitch").checked;
+
+      const curPass = document.getElementById("secCurrentPass").value;
+      const newPass = document.getElementById("secNewPass").value;
+
+      if (newPass.length > 0) {
+        if (newPass.length < 4) {
+          alert("รหัสผ่านใหม่ต้องมีอย่างน้อย 4 ตัวอักษรครับ");
+          return;
+        }
+        if (securityConfig.passHash) {
+          const curHash = await hashPasswordWithSalt(curPass, securityConfig.salt || "");
+          if (curHash !== securityConfig.passHash) {
+            alert("รหัสผ่านปัจจุบันไม่ถูกต้อง ไม่สามารถเปลี่ยนรหัสผ่านได้ครับ");
+            return;
+          }
+        }
+        const salt = generateSaltHex();
+        securityConfig.salt = salt;
+        securityConfig.passHash = await hashPasswordWithSalt(newPass, salt);
+      }
+
+      securityConfig.idleMinutes = newIdle;
+      securityConfig.maxAttempts = newMaxAtt;
+      securityConfig.lockoutSeconds = newLockSec;
+      securityConfig.lockOnSwitch = newLockSwitch;
+      saveSecurityConfig();
+
+      resetIdleTimer();
+      closeModal("securityModal");
+      showToast("บันทึกการตั้งค่าความปลอดภัยแล้ว");
+    };
+
+    // ล็อกอัตโนมัติเมื่อสลับหน้าจอ พับแอป หรือย้ายออกจากหน้าต่าง
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden && isUnlocked && securityConfig.lockOnSwitch && Date.now() > ignoreNextHideUntil) {
+        showLockScreen("ล็อกอัตโนมัติเมื่อสลับออกจากหน้าจอ");
+      }
+    });
+
+    window.addEventListener("pagehide", () => {
+      if (isUnlocked && securityConfig.lockOnSwitch && Date.now() > ignoreNextHideUntil) {
+        showLockScreen("ล็อกอัตโนมัติเมื่อออกจากหน้า");
+      }
+    });
+
+    // จับการเคลื่อนไหวเพื่อรีเซ็ตตัวจับเวลาล็อกอัตโนมัติเมื่อไม่ใช้งาน
+    ["pointerdown", "keydown", "touchstart", "scroll"].forEach(evtName => {
+      window.addEventListener(evtName, () => {
+        if (isUnlocked) resetIdleTimer();
+      }, { passive: true });
+    });
+
+    function loadDataFromStorage() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem(LEGACY_STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : [];
+        return parsed.map(d => ({
+          interestType: "none",
+          interestRate: 0,
+          flatMonthlyAmount: 0,
+          termMonths: 10,
+          contractImage: null,
+          idCardImage: null,
+          signatureImage: null,
+          createdAt: d.createdAt || new Date().toISOString().slice(0, 10),
+          payments: [],
+          ...d
+        }));
+      } catch {
+        return [];
+      }
+    }
+
+    function saveData() {
+      if (!isUnlocked) return;
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(debtors));
+      } catch {
+        alert("พื้นที่จัดเก็บในเบราว์เซอร์ใกล้เต็ม แนะนำให้สำรองข้อมูลหรือลบรูปภาพขนาดใหญ่บางรายการครับ");
+      }
+    }
+
+    function formatMoney(num) {
+      return "฿" + Number(num || 0).toLocaleString("th-TH", {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 2
+      });
+    }
+
+    function formatPlainNumber(num) {
+      return Number(num || 0).toFixed(2);
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => { el.style.display = "none"; }, 2600);
+    }
+
+    function openModal(id) {
+      if (!isUnlocked && id !== "lockScreenModal") return;
+      document.getElementById(id).classList.add("open");
+      if (id === "debtorFormModal") {
+        updateLoanCalculatorPreview();
+        setTimeout(() => initSignaturePad("formSigCanvas", "formSigWatermark", formSignatureData, (val) => {
+          formSignatureData = val;
+        }), 60);
+      }
+    }
+
+    function closeModal(id) {
+      document.getElementById(id).classList.remove("open");
+    }
+
+    function openLightbox(src, caption = "รูปภาพหลักฐาน") {
+      if (!isUnlocked || !src) return;
+      document.getElementById("lightboxImg").src = src;
+      document.getElementById("lightboxCaption").textContent = caption;
+      document.getElementById("slipLightbox").classList.add("open");
+    }
+
+    function updateLoanCalculatorPreview() {
+      const principal = Math.max(0, Number(document.getElementById("dPrincipal")?.value || 0));
+      const type = document.getElementById("dInterestType")?.value || "none";
+      const ratePct = Math.max(0, Number(document.getElementById("dInterestRate")?.value || 0));
+      const flatFixed = Math.max(0, Number(document.getElementById("dFlatMonthlyAmount")?.value || 0));
+      const months = Math.max(1, Math.floor(Number(document.getElementById("dTermMonths")?.value || 1)));
+
+      document.getElementById("calcPreviewTitle").textContent = `🧮 ผลการคำนวณ (${months} งวด)`;
+
+      if (principal <= 0) {
+        document.getElementById("calcInterestPerCycleLabel").textContent = "ดอกเบี้ยต่องวด";
+        document.getElementById("calcInterestPerCycleVal").textContent = "฿0";
+        document.getElementById("calcTotalInterestVal").textContent = "฿0";
+        document.getElementById("calcInstallmentLabel").textContent = `ต้องจ่ายงวดละ (${months} งวด)`;
+        document.getElementById("calcInstallmentVal").textContent = "฿0";
+        document.getElementById("calcGrandTotalVal").textContent = "฿0";
+        document.getElementById("calcFormulaNote").textContent = "กรอกเงินต้นตั้งต้นเพื่อคำนวณดอกเบี้ยและค่างวดทันทีครับ";
+        latestSuggestedInstallment = 0;
+        return;
+      }
+
+      let firstCycleInterest = 0;
+      let totalInterest = 0;
+      let avgMonthlyPayment = 0;
+      let noteText = "";
+
+      if (type === "none") {
+        firstCycleInterest = 0;
+        totalInterest = 0;
+        avgMonthlyPayment = principal / months;
+        document.getElementById("calcInterestPerCycleLabel").textContent = "ดอกเบี้ยต่องวด";
+        noteText = `ไม่มีดอกเบี้ย • หักเงินต้นงวดละ ${formatMoney(principal / months)} (${months} งวด)`;
+      } else if (type === "flat") {
+        const monthlyInterest = flatFixed > 0 ? flatFixed : principal * (ratePct / 100);
+        firstCycleInterest = monthlyInterest;
+        totalInterest = monthlyInterest * months;
+        avgMonthlyPayment = (principal + totalInterest) / months;
+        document.getElementById("calcInterestPerCycleLabel").textContent = "ดอกเบี้ยคงที่ต่องวด";
+        noteText = flatFixed > 0
+          ? `ดอกเบี้ยคงที่ ${formatMoney(monthlyInterest)}/งวด × ${months} งวด = ดอกเบี้ยรวม ${formatMoney(totalInterest)}`
+          : `คิด ${ratePct}%/เดือน จากเงินต้น ${formatMoney(principal)} = ${formatMoney(monthlyInterest)}/งวด × ${months} งวด`;
+      } else {
+        const monthlyPrincipalStep = principal / months;
+        let remP = principal;
+        let sumInt = 0;
+        for (let i = 0; i < months; i++) {
+          const intStep = remP * (ratePct / 100);
+          if (i === 0) firstCycleInterest = intStep;
+          sumInt += intStep;
+          remP = Math.max(0, remP - monthlyPrincipalStep);
+        }
+        totalInterest = sumInt;
+        avgMonthlyPayment = (principal + totalInterest) / months;
+        document.getElementById("calcInterestPerCycleLabel").textContent = "ดอกเบี้ยงวดที่ 1 (สูงสุด)";
+        noteText = `ลดต้นลดดอก ${ratePct}%/เดือน • ต้นงวดละ ${formatMoney(monthlyPrincipalStep)} + ดอกเบี้ยลดหลั่น (เฉลี่ย ${formatMoney(avgMonthlyPayment)}/งวด)`;
+      }
+
+      const roundedInstallment = Math.round(avgMonthlyPayment * 100) / 100;
+      latestSuggestedInstallment = roundedInstallment;
+
+      document.getElementById("calcInterestPerCycleVal").textContent = formatMoney(Math.round(firstCycleInterest * 100) / 100);
+      document.getElementById("calcTotalInterestVal").textContent = formatMoney(Math.round(totalInterest * 100) / 100);
+      document.getElementById("calcInstallmentLabel").textContent = `ต้องจ่ายงวดละ (${months} งวด)`;
+      document.getElementById("calcInstallmentVal").textContent = formatMoney(roundedInstallment);
+      document.getElementById("calcGrandTotalVal").textContent = formatMoney(Math.round((principal + totalInterest) * 100) / 100);
+      document.getElementById("calcFormulaNote").textContent = noteText;
+    }
+
+    document.getElementById("applyCalcMonthlyBtn").onclick = () => {
+      if (latestSuggestedInstallment > 0) {
+        document.getElementById("dMonthly").value = latestSuggestedInstallment;
+        showToast(`นำยอด ${formatMoney(latestSuggestedInstallment)} ไปใส่ในช่องยอดเก็บต่อเดือนแล้ว`);
+      }
+    };
+
+    ["dPrincipal", "dInterestRate", "dFlatMonthlyAmount", "dTermMonths"].forEach(id => {
+      document.getElementById(id)?.addEventListener("input", updateLoanCalculatorPreview);
+    });
+
+    const sigControllers = {};
+
+    function initSignaturePad(canvasId, watermarkId, initialImageData, onChangeCallback) {
+      const canvas = document.getElementById(canvasId);
+      if (!canvas) return;
+      const watermark = document.getElementById(watermarkId);
+      const rect = canvas.getBoundingClientRect();
+      const width = Math.max(260, Math.floor(rect.width || canvas.parentElement.clientWidth || 400));
+      const height = 165;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+      canvas.width = width * dpr;
+      canvas.height = height * dpr;
+      canvas.style.height = height + "px";
+
+      let drawing = false;
+      let hasInk = false;
+      let lastPt = null;
+
+      function setWatermarkVisible(visible) {
+        if (watermark) watermark.style.display = visible ? "flex" : "none";
+      }
+
+      function getPoint(e, c) {
+        const r = c.getBoundingClientRect();
+        const clientX = e.touches && e.touches[0] ? e.touches[0].clientX : e.clientX;
+        const clientY = e.touches && e.touches[0] ? e.touches[0].clientY : e.clientY;
+        return {
+          x: clientX - r.left,
+          y: clientY - r.top
+        };
+      }
+
+      const freshCanvas = canvas.cloneNode(true);
+      canvas.parentNode.replaceChild(freshCanvas, canvas);
+
+      const fCtx = freshCanvas.getContext("2d");
+      fCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      fCtx.lineCap = "round";
+      fCtx.lineJoin = "round";
+      fCtx.strokeStyle = "#0f172a";
+      fCtx.lineWidth = 2.6;
+
+      function rebind(c) {
+        const ctxNow = c.getContext("2d");
+        c.addEventListener("pointerdown", (e) => {
+          try { c.setPointerCapture?.(e.pointerId); } catch {}
+          drawing = true;
+          lastPt = getPoint(e, c);
+          setWatermarkVisible(false);
+          ctxNow.beginPath();
+          ctxNow.arc(lastPt.x, lastPt.y, 1.3, 0, Math.PI * 2);
+          ctxNow.fillStyle = "#0f172a";
+          ctxNow.fill();
+          hasInk = true;
+        });
+        c.addEventListener("pointermove", (e) => {
+          if (!drawing) return;
+          const pt = getPoint(e, c);
+          ctxNow.beginPath();
+          ctxNow.moveTo(lastPt.x, lastPt.y);
+          ctxNow.lineTo(pt.x, pt.y);
+          ctxNow.strokeStyle = "#0f172a";
+          ctxNow.lineWidth = 2.6;
+          ctxNow.stroke();
+          lastPt = pt;
+          hasInk = true;
+        });
+        const finish = () => {
+          if (!drawing) return;
+          drawing = false;
+          lastPt = null;
+          if (onChangeCallback && hasInk) {
+            onChangeCallback(c.toDataURL("image/png"));
+          }
+        };
+        c.addEventListener("pointerup", finish);
+        c.addEventListener("pointercancel", finish);
+      }
+
+      rebind(freshCanvas);
+
+      sigControllers[canvasId] = {
+        clear: () => {
+          fCtx.fillStyle = "#ffffff";
+          fCtx.fillRect(0, 0, width, height);
+          hasInk = false;
+          setWatermarkVisible(true);
+          if (onChangeCallback) onChangeCallback(null);
+        },
+        setImage: (dataUrl) => {
+          fCtx.fillStyle = "#ffffff";
+          fCtx.fillRect(0, 0, width, height);
+          hasInk = false;
+          setWatermarkVisible(true);
+          if (!dataUrl) {
+            if (onChangeCallback) onChangeCallback(null);
+            return;
+          }
+          const img = new Image();
+          img.onload = () => {
+            fCtx.fillStyle = "#ffffff";
+            fCtx.fillRect(0, 0, width, height);
+            const scale = Math.min(width / img.width, height / img.height);
+            const w = img.width * scale;
+            const h = img.height * scale;
+            const x = (width - w) / 2;
+            const y = (height - h) / 2;
+            fCtx.drawImage(img, x, y, w, h);
+            hasInk = true;
+            setWatermarkVisible(false);
+            if (onChangeCallback) onChangeCallback(dataUrl);
+          };
+          img.src = dataUrl;
+        },
+        getDataUrl: () => hasInk ? freshCanvas.toDataURL("image/png") : null
+      };
+
+      if (initialImageData) {
+        sigControllers[canvasId].setImage(initialImageData);
+      } else {
+        sigControllers[canvasId].clear();
+      }
+    }
+
+    function clearFormSignaturePad() {
+      sigControllers["formSigCanvas"]?.clear();
+      formSignatureData = null;
+    }
+
+    function clearDetailSignaturePad() {
+      sigControllers["detailSigCanvas"]?.clear();
+    }
+
+    function saveDetailSignaturePad() {
+      const debtor = debtors.find(x => x.id === activeDebtorId);
+      if (!debtor) return;
+      const dataUrl = sigControllers["detailSigCanvas"]?.getDataUrl();
+      if (!dataUrl) {
+        showToast("กรุณาวาดลายมือชื่อก่อนกดบันทึกครับ");
+        return;
+      }
+      debtor.signatureImage = dataUrl;
+      saveData();
+      renderApp();
+      renderRightWorkspace(debtor.id);
+      showToast("บันทึกลายมือชื่อผู้กู้เรียบร้อยแล้ว");
+    }
+
+    function scrollToQuickSign() {
+      const sec = document.getElementById("detailSignaturePadSection");
+      if (sec) sec.scrollIntoView({ behavior: "smooth", block: "nearest" });
+    }
+
+    function triggerQuickUpload(fieldType) {
+      quickUploadTargetField = fieldType;
+      ignoreNextHideUntil = Date.now() + 2500;
+      const input = document.getElementById("quickEvidenceInput");
+      input.value = "";
+      input.click();
+    }
+
+    document.getElementById("quickEvidenceInput").onchange = async (e) => {
+      const file = e.target.files[0];
+      if (!file || !quickUploadTargetField) return;
+      const debtor = debtors.find(x => x.id === activeDebtorId);
+      if (!debtor) return;
+
+      const compressed = await compressImage(file, quickUploadTargetField === "signature" ? 640 : 960, 0.72);
+      if (quickUploadTargetField === "contract") {
+        debtor.contractImage = compressed;
+        showToast("อัปโหลดรูปหนังสือสัญญาเงินกู้แล้ว");
+      } else if (quickUploadTargetField === "idCard") {
+        debtor.idCardImage = compressed;
+        showToast("อัปโหลดรูปบัตรประชาชนแล้ว");
+      } else if (quickUploadTargetField === "signature") {
+        debtor.signatureImage = compressed;
+        showToast("อัปโหลดรูปลายเซ็นแล้ว");
+      }
+      quickUploadTargetField = null;
+      saveData();
+      renderApp();
+      renderRightWorkspace(debtor.id);
+    };
+
+    window.clearEvidence = (fieldType) => {
+      const debtor = debtors.find(x => x.id === activeDebtorId);
+      if (!debtor) return;
+      if (!confirm("ต้องการลบไฟล์ภาพนี้ใช่ไหมครับ?")) return;
+
+      if (fieldType === "contract") debtor.contractImage = null;
+      if (fieldType === "idCard") debtor.idCardImage = null;
+      if (fieldType === "signature") {
+        debtor.signatureImage = null;
+        sigControllers["detailSigCanvas"]?.clear();
+      }
+      saveData();
+      renderApp();
+      renderRightWorkspace(debtor.id);
+      showToast("ลบไฟล์ภาพเรียบร้อยแล้ว");
+    };
+
+    function switchRightTab(tabName) {
+      activeRightTab = tabName;
+      document.getElementById("tabPaymentsBtn").classList.toggle("active", tabName === "payments");
+      document.getElementById("tabDocsBtn").classList.toggle("active", tabName === "docs");
+      document.getElementById("rightTabPayments").style.display = tabName === "payments" ? "block" : "none";
+      document.getElementById("rightTabDocs").style.display = tabName === "docs" ? "block" : "none";
+
+      if (tabName === "docs" && activeDebtorId) {
+        const debtor = debtors.find(x => x.id === activeDebtorId);
+        setTimeout(() => {
+          initSignaturePad("detailSigCanvas", "detailSigWatermark", debtor?.signatureImage || null, null);
+        }, 40);
+      }
+    }
+
+    function toggleInterestFields() {
+      const type = document.getElementById("dInterestType").value;
+      const row = document.getElementById("interestInputsRow");
+      const flatGroup = document.getElementById("flatFixedGroup");
+      const help = document.getElementById("interestHelpText");
+
+      if (type === "none") {
+        row.style.display = "none";
+        help.textContent = "• หักเงินต้น 100% ในทุกงวดที่ชำระ";
+      } else if (type === "flat") {
+        row.style.display = "grid";
+        flatGroup.style.display = "block";
+        help.textContent = "• ดอกเบี้ยคงที่: คำนวณดอกเบี้ยต่องวดจาก (% × เงินต้นตั้งต้น) หรือยอดดอกเบี้ยตายตัว ส่วนที่เหลือหักลดเงินต้น";
+      } else {
+        row.style.display = "grid";
+        flatGroup.style.display = "none";
+        help.textContent = "• ลดต้นลดดอก: คิดดอกเบี้ยของแต่ละงวดจาก 'เงินต้นคงเหลือก่อนจ่ายงวดนั้น' ส่วนที่เหลือหักลดเงินต้น";
+      }
+      updateLoanCalculatorPreview();
+    }
+
+    function calculateDebtorLedger(debtor) {
+      const principal = Math.max(0, Number(debtor.principal || 0));
+      const type = debtor.interestType || "none";
+      const ratePct = Math.max(0, Number(debtor.interestRate || 0));
+      const flatFixed = Math.max(0, Number(debtor.flatMonthlyAmount || 0));
+
+      let interestLabel = "ไม่มีดอกเบี้ย";
+      if (type === "flat") {
+        interestLabel = flatFixed > 0
+          ? `ดอกเบี้ยคงที่ ${formatMoney(flatFixed)}/งวด`
+          : `ดอกเบี้ยคงที่ ${ratePct}%/เดือน`;
+      } else if (type === "reducing") {
+        interestLabel = `ลดต้นลดดอก ${ratePct}%/เดือน`;
+      }
+
+      const chronologicalPayments = [...(debtor.payments || [])].sort((a, b) =>
+        (a.date || "").localeCompare(b.date || "")
+      );
+
+      let runningPrincipal = principal;
+      let totalPaid = 0;
+      let totalInterestPaid = 0;
+      let totalPrincipalPaid = 0;
+
+      const breakdownList = chronologicalPayments.map((p, index) => {
+        const amount = Math.max(0, Number(p.amount || 0));
+        let dueInterestForInstallment = 0;
+
+        if (runningPrincipal > 0) {
+          if (type === "flat") {
+            dueInterestForInstallment = flatFixed > 0 ? flatFixed : principal * (ratePct / 100);
+          } else if (type === "reducing") {
+            dueInterestForInstallment = runningPrincipal * (ratePct / 100);
+          }
+        }
+
+        dueInterestForInstallment = Math.round(dueInterestForInstallment * 100) / 100;
+
+        const interestPaid = Math.min(amount, dueInterestForInstallment);
+        const principalPaid = Math.min(runningPrincipal, Math.max(0, amount - interestPaid));
+
+        runningPrincipal = Math.max(0, Math.round((runningPrincipal - principalPaid) * 100) / 100);
+
+        totalPaid += amount;
+        totalInterestPaid += interestPaid;
+        totalPrincipalPaid += principalPaid;
+
+        return {
+          ...p,
+          installmentNo: index + 1,
+          interestPaid,
+          principalPaid,
+          remainingPrincipalAfter: runningPrincipal
+        };
+      });
+
+      let nextCycleInterest = 0;
+      if (runningPrincipal > 0) {
+        if (type === "flat") {
+          nextCycleInterest = flatFixed > 0 ? flatFixed : principal * (ratePct / 100);
+        } else if (type === "reducing") {
+          nextCycleInterest = runningPrincipal * (ratePct / 100);
+        }
+      }
+      nextCycleInterest = Math.round(nextCycleInterest * 100) / 100;
+
+      let statusCode = "ok";
+      let statusLabel = `ชำระทุกวันที่ ${debtor.dueDay}`;
+      let diffDays = 999;
+
+      if (runningPrincipal <= 0) {
+        statusCode = "paid";
+        statusLabel = "ปิดยอดแล้ว";
+      } else {
+        const now = new Date();
+        const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+        const currentMonthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+        const paidThisMonth = chronologicalPayments.some(p => (p.month || p.date?.slice(0, 7)) === currentMonthKey);
+
+        const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
+        const dueDayThisMonth = Math.min(Number(debtor.dueDay || 1), daysInMonth);
+        let targetDueDate = new Date(now.getFullYear(), now.getMonth(), dueDayThisMonth);
+
+        if (paidThisMonth) {
+          const nextMonthDays = new Date(now.getFullYear(), now.getMonth() + 2, 0).getDate();
+          const dueDayNext = Math.min(Number(debtor.dueDay || 1), nextMonthDays);
+          targetDueDate = new Date(now.getFullYear(), now.getMonth() + 1, dueDayNext);
+        }
+
+        diffDays = Math.round((targetDueDate - today) / (1000 * 60 * 60 * 24));
+        if (diffDays < 0) {
+          statusCode = "overdue";
+          statusLabel = `เลยกำหนด ${Math.abs(diffDays)} วัน`;
+        } else if (diffDays === 0) {
+          statusCode = "overdue";
+          statusLabel = "ครบกำหนดวันนี้!";
+        } else if (diffDays <= 3) {
+          statusCode = "soon";
+          statusLabel = `อีก ${diffDays} วันครบกำหนด`;
+        }
+      }
+
+      return {
+        principal,
+        interestLabel,
+        totalPaid,
+        totalInterestPaid,
+        totalPrincipalPaid,
+        remainPrincipal: runningPrincipal,
+        nextCycleInterest,
+        breakdownList,
+        statusCode,
+        statusLabel,
+        diffDays
+      };
+    }
+
+    function downloadCsv(filename, rows) {
+      const csvContent = rows
+        .map(row => row.map(cell => `"${String(cell ?? "").replace(/"/g, '""')}"`).join(","))
+        .join("\r\n");
+      const blob = new Blob(["\uFEFF" + csvContent], { type: "text/csv;charset=utf-8;" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function openPdfReport(title, subtitle, summaryBlocks, headers, tableRows, extraVisualsHtml = "") {
+      ignoreNextHideUntil = Date.now() + 2500;
+      const win = window.open("", "_blank");
+      if (!win) {
+        alert("กรุณาอนุญาตป๊อปอัป (Pop-up) ในเบราว์เซอร์เพื่อเปิดหน้าสำหรับบันทึกเป็น PDF ครับ");
+        return;
+      }
+
+      const summaryHtml = summaryBlocks.map(b => `
+        <div class="box">
+          <div class="box-label">${escapeHtml(b.label)}</div>
+          <div class="box-val">${escapeHtml(b.value)}</div>
+        </div>
+      `).join("");
+
+      const thHtml = headers.map(h => `<th>${escapeHtml(h)}</th>`).join("");
+      const trHtml = tableRows.map(r => `
+        <tr>${r.map(c => `<td>${escapeHtml(c)}</td>`).join("")}</tr>
+      `).join("");
+
+      win.document.write(`
+        <!DOCTYPE html>
+        <html lang="th">
+        <head>
+          <meta charset="UTF-8" />
+          <title>${escapeHtml(title)}</title>
+          <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@400;600;700&display=swap" rel="stylesheet">
+          <style>
+            body { font-family: 'Prompt', sans-serif; color: #0f172a; margin: 24px; }
+            h1 { margin: 0 0 4px; font-size: 20px; }
+            .sub { color: #475569; font-size: 12px; margin-bottom: 16px; }
+            .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 18px; }
+            .box { border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px; background: #f8fafc; }
+            .box-label { font-size: 11px; color: #64748b; }
+            .box-val { font-size: 14px; font-weight: 700; margin-top: 2px; }
+            table { width: 100%; border-collapse: collapse; font-size: 12px; }
+            th, td { border: 1px solid #cbd5e1; padding: 8px; text-align: left; }
+            th { background: #f1f5f9; font-weight: 600; }
+            .doc-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 18px; }
+            .doc-box { border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px; text-align: center; }
+            .doc-box img { max-width: 100%; max-height: 160px; object-fit: contain; margin-top: 6px; }
+            .no-print { margin-bottom: 14px; }
+            @media print { .no-print { display: none; } body { margin: 12px; } }
+          </style>
+        </head>
+        <body>
+          <div class="no-print">
+            <button onclick="window.print()" style="padding:8px 16px; font-size:13px; font-weight:600; cursor:pointer; border-radius:6px; border:1px solid #0f172a; background:#0f172a; color:#fff;">พิมพ์ / บันทึกเป็น PDF</button>
+          </div>
+          <h1>${escapeHtml(title)}</h1>
+          <div class="sub">${escapeHtml(subtitle)} • ออกรายงาน ณ วันที่ ${new Date().toLocaleDateString("th-TH")}</div>
+          <div class="grid">${summaryHtml}</div>
+          <table>
+            <thead><tr>${thHtml}</tr></thead>
+            <tbody>${trHtml || `<tr><td colspan="${headers.length}" style="text-align:center; color:#64748b;">ไม่มีรายการ</td></tr>`}</tbody>
+          </table>
+          ${extraVisualsHtml}
+          <script>setTimeout(() => { window.print(); }, 350);<\/script>
+        </body>
+        </html>
+      `);
+      win.document.close();
+    }
+
+    document.getElementById("allSummaryBtn").onclick = () => {
+      const tbody = document.getElementById("allSummaryTableBody");
+      if (debtors.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="6" style="text-align:center; color:var(--muted); padding:20px;">ยังไม่มีข้อมูลลูกหนี้</td></tr>`;
+      } else {
+        tbody.innerHTML = debtors.map(d => {
+          const l = calculateDebtorLedger(d);
+          return `
+            <tr class="clickable-row" onclick="closeModal('allSummaryModal'); selectDebtor('${d.id}');">
+              <td><strong>${escapeHtml(d.name)}</strong><br/><span style="font-size:0.7rem; color:var(--muted);">${l.breakdownList.length} งวด</span></td>
+              <td>${formatMoney(l.principal)}</td>
+              <td style="color:var(--amber);">${formatMoney(l.totalInterestPaid)}</td>
+              <td style="color:var(--green);">${formatMoney(l.totalPrincipalPaid)}</td>
+              <td style="color:var(--gold); font-weight:600;">${formatMoney(l.remainPrincipal)}</td>
+              <td>${escapeHtml(l.statusLabel)}</td>
+            </tr>
+          `;
+        }).join("");
+      }
+      openModal("allSummaryModal");
+    };
+
+    document.getElementById("exportAllExcelBtn").onclick = () => {
+      const rows = [
+        ["ชื่อลูกหนี้", "เบอร์โทร", "เงื่อนไขดอกเบี้ย", "เงินต้นตั้งต้น", "รับชำระรวม", "ตัดดอกเบี้ยสะสม", "ตัดเงินต้นสะสม", "เงินต้นคงเหลือ", "จำนวนงวด", "สถานะ", "มีสัญญา", "มีรูปบัตร", "มีลายเซ็น"]
+      ];
+      debtors.forEach(d => {
+        const l = calculateDebtorLedger(d);
+        rows.push([
+          d.name,
+          d.phone || "-",
+          l.interestLabel,
+          formatPlainNumber(l.principal),
+          formatPlainNumber(l.totalPaid),
+          formatPlainNumber(l.totalInterestPaid),
+          formatPlainNumber(l.totalPrincipalPaid),
+          formatPlainNumber(l.remainPrincipal),
+          l.breakdownList.length,
+          l.statusLabel,
+          d.contractImage ? "มี" : "ไม่มี",
+          d.idCardImage ? "มี" : "ไม่มี",
+          d.signatureImage ? "มี" : "ไม่มี"
+        ]);
+      });
+      downloadCsv(`debtledger-all-summary-${new Date().toISOString().slice(0, 10)}.csv`, rows);
+      showToast("ดาวน์โหลดไฟล์ Excel (.csv) สรุปลูกหนี้ทั้งหมดแล้ว");
+    };
+
+    document.getElementById("exportAllPdfBtn").onclick = () => {
+      let sumP = 0, sumI = 0, sumPr = 0, sumRem = 0;
+      const rows = debtors.map(d => {
+        const l = calculateDebtorLedger(d);
+        sumP += l.principal;
+        sumI += l.totalInterestPaid;
+        sumPr += l.totalPrincipalPaid;
+        sumRem += l.remainPrincipal;
+        return [
+          d.name,
+          l.interestLabel,
+          formatMoney(l.principal),
+          formatMoney(l.totalInterestPaid),
+          formatMoney(l.totalPrincipalPaid),
+          formatMoney(l.remainPrincipal),
+          l.statusLabel
+        ];
+      });
+      openPdfReport(
+        "รายงานสรุปลูกหนี้ทั้งหมด",
+        `จำนวนลูกหนี้ทั้งหมด ${debtors.length} ราย`,
+        [
+          { label: "เงินต้นตั้งต้นรวม", value: formatMoney(sumP) },
+          { label: "ตัดดอกเบี้ยสะสมรวม", value: formatMoney(sumI) },
+          { label: "ตัดเงินต้นสะสมรวม", value: formatMoney(sumPr) },
+          { label: "เงินต้นคงเหลือรวม", value: formatMoney(sumRem) }
+        ],
+        ["ลูกหนี้", "เงื่อนไขดอกเบี้ย", "เงินต้นตั้งต้น", "ตัดดอกเบี้ย", "ตัดเงินต้น", "เงินต้นคงเหลือ", "สถานะ"],
+        rows
+      );
+    };
+
+    document.getElementById("exportSingleExcelBtn").onclick = () => {
+      const debtor = debtors.find(x => x.id === activeDebtorId);
+      if (!debtor) return;
+      const l = calculateDebtorLedger(debtor);
+      const rows = [
+        ["ลูกหนี้", debtor.name, "เงื่อนไขดอกเบี้ย", l.interestLabel],
+        ["เงินต้นตั้งต้น", formatPlainNumber(l.principal), "เงินต้นคงเหลือ", formatPlainNumber(l.remainPrincipal)],
+        ["ตัดดอกเบี้ยสะสม", formatPlainNumber(l.totalInterestPaid), "ตัดเงินต้นสะสม", formatPlainNumber(l.totalPrincipalPaid)],
+        ["หลักฐานสัญญา", debtor.contractImage ? "แนบแล้ว" : "ไม่มี", "บัตรประชาชน / ลายเซ็น", `${debtor.idCardImage ? "มีบัตร" : "ไม่มีบัตร"} / ${debtor.signatureImage ? "มีลายเซ็น" : "ไม่มีลายเซ็น"}`],
+        [],
+        ["งวดที่", "วันที่ชำระ", "รอบเดือน", "ยอดที่รับชำระ", "หักดอกเบี้ย", "หักเงินต้น", "เงินต้นคงเหลือหลังจ่าย", "หมายเหตุ"]
+      ];
+      l.breakdownList.forEach(p => {
+        rows.push([
+          p.installmentNo,
+          p.date || "-",
+          p.month || "-",
+          formatPlainNumber(p.amount),
+          formatPlainNumber(p.interestPaid),
+          formatPlainNumber(p.principalPaid),
+          formatPlainNumber(p.remainingPrincipalAfter),
+          p.note || ""
+        ]);
+      });
+      const safeName = debtor.name.replace(/[^\w\u0E00-\u0E7F-]+/g, "_");
+      downloadCsv(`debtledger-${safeName}-${new Date().toISOString().slice(0, 10)}.csv`, rows);
+      showToast(`ส่งออกไฟล์ Excel (.csv) ของ "${debtor.name}" แล้ว`);
+    };
+
+    document.getElementById("exportSinglePdfBtn").onclick = () => {
+      const debtor = debtors.find(x => x.id === activeDebtorId);
+      if (!debtor) return;
+      const l = calculateDebtorLedger(debtor);
+      const rows = l.breakdownList.map(p => [
+        `งวดที่ ${p.installmentNo}`,
+        p.date || "-",
+        p.month || "-",
+        formatMoney(p.amount),
+        formatMoney(p.interestPaid),
+        formatMoney(p.principalPaid),
+        formatMoney(p.remainingPrincipalAfter),
+        p.note || "-"
+      ]);
+
+      const visualsHtml = `
+        <div class="doc-strip">
+          <div class="doc-box">
+            <strong style="font-size:12px;">หนังสือสัญญาเงินกู้</strong>
+            ${debtor.contractImage ? `<div><img src="${debtor.contractImage}" alt="สัญญา" /></div>` : `<div style="font-size:11px; color:#64748b; margin-top:12px;">ไม่ได้แนบไฟล์</div>`}
+          </div>
+          <div class="doc-box">
+            <strong style="font-size:12px;">รูปบัตรประชาชน</strong>
+            ${debtor.idCardImage ? `<div><img src="${debtor.idCardImage}" alt="บัตรประชาชน" /></div>` : `<div style="font-size:11px; color:#64748b; margin-top:12px;">ไม่ได้แนบไฟล์</div>`}
+          </div>
+          <div class="doc-box">
+            <strong style="font-size:12px;">ลายมือชื่อผู้กู้</strong>
+            ${debtor.signatureImage ? `<div><img src="${debtor.signatureImage}" alt="ลายเซ็น" /></div>` : `<div style="font-size:11px; color:#64748b; margin-top:12px;">ไม่มีลายเซ็น</div>`}
+          </div>
+        </div>
+      `;
+
+      openPdfReport(
+        `รายงานสรุปยอดลูกหนี้: ${debtor.name}`,
+        `${l.interestLabel} • ครบกำหนดทุกวันที่ ${debtor.dueDay} ของเดือน${debtor.phone ? ` • ติดต่อ ${debtor.phone}` : ""}`,
+        [
+          { label: "เงินต้นตั้งต้น", value: formatMoney(l.principal) },
+          { label: "ตัดดอกเบี้ยสะสม", value: formatMoney(l.totalInterestPaid) },
+          { label: "ตัดเงินต้นสะสม", value: formatMoney(l.totalPrincipalPaid) },
+          { label: "เงินต้นคงเหลือสุทธิ", value: formatMoney(l.remainPrincipal) }
+        ],
+        ["งวดที่", "วันที่ชำระ", "รอบเดือน", "ยอดรับชำระ", "หักดอกเบี้ย", "หักเงินต้น", "ต้นคงเหลือ", "หมายเหตุ"],
+        rows,
+        visualsHtml
+      );
+    };
+
+    function compressImage(file, maxW = 840, quality = 0.7) {
+      return new Promise((resolve) => {
+        if (!file) return resolve(null);
+        const reader = new FileReader();
+        reader.onload = (e) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement("canvas");
+            const scale = Math.min(1, maxW / img.width);
+            canvas.width = Math.max(1, Math.round(img.width * scale));
+            canvas.height = Math.max(1, Math.round(img.height * scale));
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL("image/jpeg", quality));
+          };
+          img.src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function renderFormThumbPreview(containerId, dataUrl, label) {
+      const el = document.getElementById(containerId);
+      if (!el) return;
+      if (!dataUrl) {
+        el.innerHTML = `<span style="font-size:0.72rem; color:var(--muted);">ยังไม่ได้เลือกไฟล์${label}</span>`;
+        return;
+      }
+      el.innerHTML = `
+        <div style="display:flex; align-items:center; gap:8px;">
+          <img src="${dataUrl}" alt="${escapeHtml(label)}" style="width:54px; height:42px; object-fit:cover; border-radius:8px; border:1px solid var(--border-gold); cursor:pointer;" onclick="openLightbox('${dataUrl}', '${escapeHtml(label)}')" />
+          <span style="font-size:0.72rem; color:#6ee7b7;">พร้อมบันทึก</span>
+        </div>
+      `;
+    }
+
+    document.getElementById("dContractFile").addEventListener("pointerdown", () => {
+      ignoreNextHideUntil = Date.now() + 2500;
+    });
+    document.getElementById("dContractFile").onchange = async (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      formContractData = await compressImage(f, 960, 0.72);
+      renderFormThumbPreview("dContractPreview", formContractData, "หนังสือสัญญา");
+    };
+
+    document.getElementById("dIdCardFile").addEventListener("pointerdown", () => {
+      ignoreNextHideUntil = Date.now() + 2500;
+    });
+    document.getElementById("dIdCardFile").onchange = async (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      formIdCardData = await compressImage(f, 960, 0.72);
+      renderFormThumbPreview("dIdCardPreview", formIdCardData, "บัตรประชาชน");
+    };
+
+    document.getElementById("dSigFile").addEventListener("pointerdown", () => {
+      ignoreNextHideUntil = Date.now() + 2500;
+    });
+    document.getElementById("dSigFile").onchange = async (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      const imgData = await compressImage(f, 640, 0.75);
+      formSignatureData = imgData;
+      sigControllers["formSigCanvas"]?.setImage(imgData);
+    };
+
+    function selectDebtor(id, scrollOnMobile = false) {
+      activeDebtorId = id;
+      renderApp();
+      renderRightWorkspace(id);
+      if (scrollOnMobile && window.innerWidth < 960) {
+        document.getElementById("rightWorkspace")?.scrollIntoView({ behavior: "smooth", block: "start" });
+      }
+    }
+
+    function renderApp() {
+      if (!isUnlocked) return;
+      const search = document.getElementById("searchInput").value.trim().toLowerCase();
+      const filter = document.getElementById("filterSelect").value;
+
+      let sumPrincipal = 0;
+      let sumCollected = 0;
+      let sumRemainPrincipal = 0;
+      const dueAlerts = [];
+
+      const enriched = debtors.map(d => {
+        const ledger = calculateDebtorLedger(d);
+        sumPrincipal += ledger.principal;
+        sumCollected += ledger.totalPaid;
+        sumRemainPrincipal += ledger.remainPrincipal;
+        if (ledger.statusCode === "overdue" || ledger.statusCode === "soon") {
+          dueAlerts.push({ debtor: d, ledger });
+        }
+        return { debtor: d, ledger };
+      });
+
+      document.getElementById("totalRemainPrincipal").textContent = formatMoney(sumRemainPrincipal);
+      document.getElementById("totalPrincipal").textContent = formatMoney(sumPrincipal);
+      document.getElementById("totalCollected").textContent = formatMoney(sumCollected);
+      document.getElementById("debtorCountBadge").textContent = `${debtors.length} ราย`;
+      document.getElementById("totalDueCount").textContent = `${dueAlerts.length} ราย`;
+
+      const alertSection = document.getElementById("alertSection");
+      alertSection.innerHTML = "";
+      dueAlerts.sort((a, b) => a.ledger.diffDays - b.ledger.diffDays).forEach(({ debtor, ledger }) => {
+        const card = document.createElement("div");
+        card.className = `alert-card ${ledger.statusCode === "soon" ? "soon" : ""}`;
+        card.innerHTML = `
+          <div>
+            <strong>🔔 ${escapeHtml(debtor.name)}</strong>
+            <div style="font-size:0.75rem; opacity:0.9;">
+              เงินต้นคงเหลือ ${formatMoney(ledger.remainPrincipal)}
+              ${ledger.nextCycleInterest > 0 ? ` • ดอกเบี้ยรอบนี้ ${formatMoney(ledger.nextCycleInterest)}` : ""}
+            </div>
+          </div>
+          <span class="alert-tag">${ledger.statusLabel}</span>
+        `;
+        card.onclick = () => selectDebtor(debtor.id, true);
+        alertSection.appendChild(card);
+      });
+
+      const filtered = enriched.filter(({ debtor, ledger }) => {
+        const matchSearch = debtor.name.toLowerCase().includes(search) || (debtor.phone || "").includes(search);
+        if (!matchSearch) return false;
+        if (filter === "due") return ledger.statusCode === "overdue" || ledger.statusCode === "soon";
+        if (filter === "active") return ledger.remainPrincipal > 0;
+        if (filter === "paid") return ledger.remainPrincipal <= 0;
+        return true;
+      });
+
+      document.getElementById("filteredCountLabel").textContent = `${filtered.length} รายการ`;
+
+      if (!debtors.some(d => d.id === activeDebtorId)) {
+        activeDebtorId = filtered[0]?.debtor.id || debtors[0]?.id || null;
+      }
+
+      const listEl = document.getElementById("debtorList");
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<div class="empty-state">ยังไม่มีข้อมูลลูกหนี้ในหมวดนี้<br/>กดปุ่ม <strong>"+ เพิ่มลูกหนี้"</strong> เพื่อเริ่มต้นครับ</div>`;
+        renderRightWorkspace(activeDebtorId);
+        return;
+      }
+
+      listEl.innerHTML = "";
+      filtered.forEach(({ debtor, ledger }) => {
+        const pct = ledger.principal > 0 ? Math.min(100, Math.round((ledger.totalPrincipalPaid / ledger.principal) * 100)) : 0;
+        const badgeClass =
+          ledger.statusCode === "overdue" ? "badge-overdue" :
+          ledger.statusCode === "soon" ? "badge-soon" :
+          ledger.statusCode === "paid" ? "badge-paid" : "badge-ok";
+
+        const hasDocsCount = [debtor.contractImage, debtor.idCardImage, debtor.signatureImage].filter(Boolean).length;
+
+        const card = document.createElement("div");
+        card.className = `debtor-card ${debtor.id === activeDebtorId ? "selected" : ""}`;
+        card.innerHTML = `
+          <div class="debtor-top">
+            <div>
+              <h3 class="debtor-name">${escapeHtml(debtor.name)}</h3>
+              <div class="debtor-sub">${debtor.phone ? escapeHtml(debtor.phone) + " • " : ""}${debtor.note ? escapeHtml(debtor.note) : "ชำระทุกวันที่ " + debtor.dueDay}</div>
+              <div class="meta-pills-row">
+                <span class="interest-tag">${escapeHtml(ledger.interestLabel)}</span>
+                <span class="doc-pill ${hasDocsCount > 0 ? "ready" : ""}">📎 เอกสาร/ลายเซ็น ${hasDocsCount}/3</span>
+              </div>
+            </div>
+            <span class="badge ${badgeClass}">${ledger.statusLabel}</span>
+          </div>
+          <div class="money-row">
+            <span class="remain-label">เงินต้นคงเหลือ</span>
+            <span class="remain-val">${formatMoney(ledger.remainPrincipal)}</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" style="width: ${pct}%"></div>
+          </div>
+          <div class="debtor-foot">
+            <span>ตัดต้น ${formatMoney(ledger.totalPrincipalPaid)} • ดอกเบี้ย ${formatMoney(ledger.totalInterestPaid)}</span>
+            <span>${ledger.breakdownList.length} งวด ›</span>
+          </div>
+        `;
+        card.onclick = () => selectDebtor(debtor.id, true);
+        listEl.appendChild(card);
+      });
+
+      renderRightWorkspace(activeDebtorId);
+    }
+
+    function renderRightWorkspace(id) {
+      const emptyBox = document.getElementById("emptyRightState");
+      const activeBox = document.getElementById("activeRightContent");
+      const debtor = debtors.find(x => x.id === id);
+
+      if (!debtor) {
+        emptyBox.style.display = "block";
+        activeBox.style.display = "none";
+        return;
+      }
+
+      emptyBox.style.display = "none";
+      activeBox.style.display = "block";
+
+      const ledger = calculateDebtorLedger(debtor);
+      document.getElementById("detailName").textContent = debtor.name;
+      document.getElementById("detailSub").textContent =
+        `${ledger.interestLabel} • ครบกำหนดทุกวันที่ ${debtor.dueDay}` +
+        (debtor.phone ? ` • ติดต่อ ${debtor.phone}` : "") +
+        (debtor.note ? ` • ${debtor.note}` : "");
+
+      const statusBadge = document.getElementById("detailStatusBadge");
+      statusBadge.textContent = ledger.statusLabel;
+      statusBadge.className = "badge " + (
+        ledger.statusCode === "overdue" ? "badge-overdue" :
+        ledger.statusCode === "soon" ? "badge-soon" :
+        ledger.statusCode === "paid" ? "badge-paid" : "badge-ok"
+      );
+
+      document.getElementById("detailPrincipal").textContent = formatMoney(ledger.principal);
+      document.getElementById("detailRemainPrincipal").textContent = formatMoney(ledger.remainPrincipal);
+      document.getElementById("detailPaidInterest").textContent = formatMoney(ledger.totalInterestPaid);
+      document.getElementById("detailPaidPrincipal").textContent = formatMoney(ledger.totalPrincipalPaid);
+      document.getElementById("detailCreatedInfo").textContent = `สร้างรายการเมื่อ: ${debtor.createdAt || "-"}`;
+
+      document.getElementById("paymentForm").style.display = "none";
+      renderPayments(ledger.breakdownList);
+      renderEvidenceTab(debtor);
+    }
+
+    function renderEvidenceTab(debtor) {
+      const cBox = document.getElementById("viewContractBox");
+      const cClear = document.getElementById("clearContractBtn");
+      if (debtor.contractImage) {
+        cBox.innerHTML = `<img src="${debtor.contractImage}" alt="หนังสือสัญญาเงินกู้" onclick="openLightbox('${debtor.contractImage}', 'หนังสือสัญญาเงินกู้ — ${escapeHtml(debtor.name)}')" />`;
+        cClear.style.display = "inline-block";
+      } else {
+        cBox.innerHTML = `<div class="evidence-placeholder">ยังไม่ได้แนบรูปสัญญาเงินกู้</div>`;
+        cClear.style.display = "none";
+      }
+
+      const iBox = document.getElementById("viewIdCardBox");
+      const iClear = document.getElementById("clearIdCardBtn");
+      if (debtor.idCardImage) {
+        iBox.innerHTML = `<img src="${debtor.idCardImage}" alt="รูปบัตรประชาชน" onclick="openLightbox('${debtor.idCardImage}', 'รูปบัตรประชาชน — ${escapeHtml(debtor.name)}')" />`;
+        iClear.style.display = "inline-block";
+      } else {
+        iBox.innerHTML = `<div class="evidence-placeholder">ยังไม่ได้แนบรูปบัตรประชาชน</div>`;
+        iClear.style.display = "none";
+      }
+
+      const sBox = document.getElementById("viewSignatureBox");
+      const sClear = document.getElementById("clearSignatureBtn");
+      if (debtor.signatureImage) {
+        sBox.innerHTML = `<img src="${debtor.signatureImage}" alt="ลายมือชื่อผู้กู้" onclick="openLightbox('${debtor.signatureImage}', 'ลายมือชื่อผู้กู้ — ${escapeHtml(debtor.name)}')" />`;
+        sClear.style.display = "inline-block";
+      } else {
+        sBox.innerHTML = `<div class="evidence-placeholder">ยังไม่มีลายมือชื่อ</div>`;
+        sClear.style.display = "none";
+      }
+
+      if (activeRightTab === "docs") {
+        setTimeout(() => {
+          initSignaturePad("detailSigCanvas", "detailSigWatermark", debtor.signatureImage || null, null);
+        }, 30);
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str || "").replace(/[&<>"']/g, m => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
+    document.getElementById("openAddModalBtn").onclick = () => {
+      document.getElementById("debtorFormTitle").textContent = "เพิ่มข้อมูลลูกหนี้ใหม่";
+      document.getElementById("editDebtorId").value = "";
+      document.getElementById("debtorForm").reset();
+      document.getElementById("dDueDay").value = 5;
+      document.getElementById("dTermMonths").value = 10;
+      document.getElementById("dInterestType").value = "none";
+      formContractData = null;
+      formIdCardData = null;
+      formSignatureData = null;
+      renderFormThumbPreview("dContractPreview", null, "หนังสือสัญญา");
+      renderFormThumbPreview("dIdCardPreview", null, "บัตรประชาชน");
+      toggleInterestFields();
+      openModal("debtorFormModal");
+    };
+
+    document.getElementById("debtorForm").onsubmit = (e) => {
+      e.preventDefault();
+      const id = document.getElementById("editDebtorId").value;
+      const padSig = sigControllers["formSigCanvas"]?.getDataUrl();
+      const finalSig = padSig || formSignatureData || null;
+
+      const payload = {
+        name: document.getElementById("dName").value.trim(),
+        phone: document.getElementById("dPhone").value.trim(),
+        principal: Number(document.getElementById("dPrincipal").value),
+        interestType: document.getElementById("dInterestType").value,
+        termMonths: Number(document.getElementById("dTermMonths").value || 10),
+        interestRate: Number(document.getElementById("dInterestRate").value || 0),
+        flatMonthlyAmount: Number(document.getElementById("dFlatMonthlyAmount").value || 0),
+        monthly: Number(document.getElementById("dMonthly").value || 0),
+        dueDay: Number(document.getElementById("dDueDay").value),
+        note: document.getElementById("dNote").value.trim(),
+        contractImage: formContractData,
+        idCardImage: formIdCardData,
+        signatureImage: finalSig
+      };
+
+      if (id) {
+        const idx = debtors.findIndex(x => x.id === id);
+        if (idx !== -1) debtors[idx] = { ...debtors[idx], ...payload };
+        activeDebtorId = id;
+        showToast("อัปเดตข้อมูลลูกหนี้และหลักฐานแล้ว");
+      } else {
+        const newId = Date.now().toString();
+        debtors.unshift({
+          id: newId,
+          createdAt: new Date().toISOString().slice(0, 10),
+          ...payload,
+          payments: []
+        });
+        activeDebtorId = newId;
+        showToast("เพิ่มลูกหนี้เรียบร้อย");
+      }
+
+      saveData();
+      closeModal("debtorFormModal");
+      renderApp();
+    };
+
+    function renderPayments(breakdownList) {
+      const displayList = [...breakdownList].reverse();
+      document.getElementById("paymentCountLabel").textContent = `${displayList.length} งวด`;
+      const container = document.getElementById("paymentHistoryList");
+
+      if (displayList.length === 0) {
+        container.innerHTML = `<div class="empty-state" style="padding: 24px;">ยังไม่มีประวัติการชำระเงิน<br/>กดปุ่ม <strong>"+ บันทึกรับเงิน / แนบสลิป"</strong> ด้านบนได้เลยครับ</div>`;
+        return;
+      }
+
+      container.innerHTML = "";
+      displayList.forEach((p) => {
+        const item = document.createElement("div");
+        item.className = "payment-card";
+        item.innerHTML = `
+          <div class="payment-info">
+            <div class="payment-head-line">
+              <span class="installment-pill">งวดที่ ${p.installmentNo}</span>
+              <strong class="pay-amt">+${formatMoney(p.amount)}</strong>
+            </div>
+            <div class="split-pills">
+              <span class="split-chip chip-interest">หักดอกเบี้ย ${formatMoney(p.interestPaid)}</span>
+              <span class="split-chip chip-principal">หักเงินต้น ${formatMoney(p.principalPaid)}</span>
+              <span class="split-chip chip-remain">ต้นคงเหลือ ${formatMoney(p.remainingPrincipalAfter)}</span>
+            </div>
+            <span class="payment-meta">วันที่รับ: ${p.date || "-"} ${p.month ? `(รอบเดือน ${p.month})` : ""}</span>
+            ${p.note ? `<span class="payment-meta">หมายเหตุ: ${escapeHtml(p.note)}</span>` : ""}
+            <button type="button" style="background:none; border:none; color:#f87171; padding:5px 0 0; font-size:0.75rem; cursor:pointer;" onclick="deletePayment('${p.id}')">ลบรายการนี้</button>
+          </div>
+          ${p.slip ? `<img src="${p.slip}" class="slip-thumb" alt="สลิป" onclick="viewSlip('${p.id}')" />` : `<span style="font-size:0.72rem; color:var(--muted);">ไม่มีสลิป</span>`}
+        `;
+        container.appendChild(item);
+      });
+    }
+
+    window.viewSlip = (paymentId) => {
+      const debtor = debtors.find(x => x.id === activeDebtorId);
+      const payment = debtor?.payments?.find(p => p.id === paymentId);
+      if (payment?.slip) {
+        openLightbox(payment.slip, `สลิปโอนเงิน งวดที่ ${payment.date || ""} — ${debtor.name}`);
+      }
+    };
+
+    window.deletePayment = (paymentId) => {
+      if (!confirm("ต้องการลบรายการชำระเงินนี้ใช่ไหมครับ?")) return;
+      const debtor = debtors.find(x => x.id === activeDebtorId);
+      if (!debtor) return;
+      debtor.payments = debtor.payments.filter(p => p.id !== paymentId);
+      saveData();
+      renderApp();
+      showToast("ลบรายการชำระเงินและคำนวณยอดใหม่แล้ว");
+    };
+
+    document.getElementById("openPayFormBtn").onclick = () => {
+      const debtor = debtors.find(x => x.id === activeDebtorId);
+      const todayStr = new Date().toISOString().slice(0, 10);
+      document.getElementById("paymentForm").reset();
+      document.getElementById("pDate").value = todayStr;
+      document.getElementById("pMonth").value = todayStr.slice(0, 7);
+      if (debtor?.monthly) document.getElementById("pAmount").value = debtor.monthly;
+      document.getElementById("paymentForm").style.display = "block";
+    };
+
+    document.getElementById("cancelPayBtn").onclick = () => {
+      document.getElementById("paymentForm").style.display = "none";
+    };
+
+    document.getElementById("pSlip").addEventListener("pointerdown", () => {
+      ignoreNextHideUntil = Date.now() + 2500;
+    });
+
+    document.getElementById("paymentForm").onsubmit = async (e) => {
+      e.preventDefault();
+      const debtor = debtors.find(x => x.id === activeDebtorId);
+      if (!debtor) return;
+
+      const fileInput = document.getElementById("pSlip");
+      const slipData = await compressImage(fileInput.files[0]);
+
+      debtor.payments = debtor.payments || [];
+      debtor.payments.push({
+        id: Date.now().toString(),
+        amount: Number(document.getElementById("pAmount").value),
+        date: document.getElementById("pDate").value,
+        month: document.getElementById("pMonth").value,
+        note: document.getElementById("pNote").value.trim(),
+        slip: slipData
+      });
+
+      saveData();
+      renderApp();
+      showToast("บันทึกการรับเงินและคำนวณตัดต้น-ตัดดอกแล้ว");
+    };
+
+    document.getElementById("copySummaryBtn").onclick = async () => {
+      const debtor = debtors.find(x => x.id === activeDebtorId);
+      if (!debtor) return;
+      const ledger = calculateDebtorLedger(debtor);
+      const lines = [
+        `สรุปรายการชำระหนี้: ${debtor.name}`,
+        `เงินต้นตั้งต้น: ${formatMoney(ledger.principal)}`,
+        `เงื่อนไขดอกเบี้ย: ${ledger.interestLabel}`,
+        `รับชำระรวมทั้งหมด: ${formatMoney(ledger.totalPaid)} (${ledger.breakdownList.length} งวด)`,
+        `• หักดอกเบี้ยสะสม: ${formatMoney(ledger.totalInterestPaid)}`,
+        `• หักเงินต้นสะสม: ${formatMoney(ledger.totalPrincipalPaid)}`,
+        `เงินต้นคงเหลือสุทธิ: ${formatMoney(ledger.remainPrincipal)}`,
+        `กำหนดชำระ: ทุกวันที่ ${debtor.dueDay} ของเดือน`
+      ];
+
+      if (ledger.breakdownList.length > 0) {
+        lines.push("--- รายละเอียดการตัดยอดรายงวด ---");
+        ledger.breakdownList.slice(-5).forEach(p => {
+          lines.push(
+            `งวดที่ ${p.installmentNo} (${p.date}): จ่าย ${formatMoney(p.amount)} ` +
+            `[ดอกเบี้ย ${formatMoney(p.interestPaid)} | เงินต้น ${formatMoney(p.principalPaid)} | ต้นเหลือ ${formatMoney(p.remainingPrincipalAfter)}]`
+          );
+        });
+      }
+
+      try {
+        await navigator.clipboard.writeText(lines.join("\n"));
+        showToast("คัดลอกสรุปยอดตัดต้น-ตัดดอกแล้ว");
+      } catch {
+        alert(lines.join("\n"));
+      }
+    };
+
+    document.getElementById("editDebtorBtn").onclick = () => {
+      const debtor = debtors.find(x => x.id === activeDebtorId);
+      if (!debtor) return;
+      document.getElementById("debtorFormTitle").textContent = "แก้ไขข้อมูลลูกหนี้";
+      document.getElementById("editDebtorId").value = debtor.id;
+      document.getElementById("dName").value = debtor.name;
+      document.getElementById("dPhone").value = debtor.phone || "";
+      document.getElementById("dPrincipal").value = debtor.principal;
+      document.getElementById("dInterestType").value = debtor.interestType || "none";
+      document.getElementById("dTermMonths").value = debtor.termMonths || 10;
+      document.getElementById("dInterestRate").value = debtor.interestRate || "";
+      document.getElementById("dFlatMonthlyAmount").value = debtor.flatMonthlyAmount || "";
+      document.getElementById("dMonthly").value = debtor.monthly || "";
+      document.getElementById("dDueDay").value = debtor.dueDay;
+      document.getElementById("dNote").value = debtor.note || "";
+
+      formContractData = debtor.contractImage || null;
+      formIdCardData = debtor.idCardImage || null;
+      formSignatureData = debtor.signatureImage || null;
+      renderFormThumbPreview("dContractPreview", formContractData, "หนังสือสัญญา");
+      renderFormThumbPreview("dIdCardPreview", formIdCardData, "บัตรประชาชน");
+
+      toggleInterestFields();
+      openModal("debtorFormModal");
+    };
+
+    document.getElementById("deleteDebtorBtn").onclick = () => {
+      const debtor = debtors.find(x => x.id === activeDebtorId);
+      if (!debtor) return;
+      if (!confirm(`ยืนยันการลบข้อมูลของ "${debtor.name}" เอกสาร และสลิปทั้งหมดใช่ไหมครับ?`)) return;
+      debtors = debtors.filter(x => x.id !== activeDebtorId);
+      saveData();
+      renderApp();
+      showToast("ลบข้อมูลลูกหนี้แล้ว");
+    };
+
+    document.getElementById("notifyBtn").onclick = async () => {
+      if (!("Notification" in window)) {
+        showToast("เบราว์เซอร์นี้ไม่รองรับการแจ้งเตือนอัตโนมัติ");
+        return;
+      }
+      const perm = await Notification.requestPermission();
+      if (perm === "granted") {
+        document.getElementById("notifyBtn").classList.add("active");
+        triggerDueNotifications(true);
+      } else {
+        showToast("กรุณาอนุญาตการแจ้งเตือนในการตั้งค่าเบราว์เซอร์");
+      }
+    };
+
+    function triggerDueNotifications(manualTest = false) {
+      if (!isUnlocked || !("Notification" in window) || Notification.permission !== "granted") return;
+      const dueList = debtors
+        .map(d => ({ d, l: calculateDebtorLedger(d) }))
+        .filter(x => x.l.statusCode === "overdue" || x.l.statusCode === "soon");
+
+      if (dueList.length > 0) {
+        const names = dueList.map(x => `${x.d.name} (${x.l.statusLabel})`).join(", ");
+        new Notification("แจ้งเตือนกำหนดชำระหนี้", {
+          body: `มีลูกหนี้ถึง/ใกล้กำหนด ${dueList.length} ราย: ${names}`
+        });
+      } else if (manualTest) {
+        showToast("เปิดการแจ้งเตือนแล้ว (วันนี้ยังไม่มียอดครบกำหนด)");
+      }
+    }
+
+    document.getElementById("backupBtn").onclick = () => openModal("backupModal");
+
+    document.getElementById("exportDataBtn").onclick = () => {
+      const blob = new Blob([JSON.stringify(debtors, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `debtledger-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("ดาวน์โหลดไฟล์สำรองข้อมูลแล้ว");
+    };
+
+    document.getElementById("importDataInput").addEventListener("pointerdown", () => {
+      ignoreNextHideUntil = Date.now() + 2500;
+    });
+    document.getElementById("importDataInput").onchange = (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        try {
+          const imported = JSON.parse(ev.target.result);
+          if (!Array.isArray(imported)) throw new Error();
+          debtors = imported;
+          activeDebtorId = debtors[0]?.id || null;
+          saveData();
+          renderApp();
+          closeModal("backupModal");
+          showToast("กู้คืนข้อมูลสำเร็จ");
+        } catch {
+          alert("ไฟล์สำรองข้อมูลไม่ถูกต้องครับ");
+        }
+      };
+      reader.readAsText(file);
+    };
+
+    document.getElementById("searchInput").oninput = renderApp;
+    document.getElementById("filterSelect").onchange = renderApp;
+
+    window.addEventListener("resize", () => {
+      if (isUnlocked && activeRightTab === "docs" && activeDebtorId) {
+        const debtor = debtors.find(x => x.id === activeDebtorId);
+        initSignaturePad("detailSigCanvas", "detailSigWatermark", debtor?.signatureImage || null, null);
+      }
+    });
+
+    if ("Notification" in window && Notification.permission === "granted") {
+      document.getElementById("notifyBtn").classList.add("active");
+    }
+
+    showLockScreen();
+  </script>
+</body>
+</html>
